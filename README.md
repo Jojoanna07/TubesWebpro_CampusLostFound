@@ -1,59 +1,97 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Campus Lost & Found
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem informasi barang hilang dan ditemukan di lingkungan kampus (Tugas Besar Pemrograman Web).
 
-## About Laravel
+- **Backend:** Laravel 12 (PHP 8.2+), login berbasis session, database SQLite (bisa diganti MySQL)
+- **Frontend:** Blade + Tailwind CSS 4 (Vite)
+- **Client-side rendering:** katalog, Status Laporan, Klaim Saya, dan Dashboard Admin dirender di browser dengan JavaScript dari data JSON (lihat bagian di bawah)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Cara menjalankan
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```bash
+composer install
+npm install
+cp .env.example .env          # Windows: copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed    # buat tabel + data demo (SQLite: jawab "yes" untuk membuat file database)
+php artisan storage:link      # supaya foto barang bisa tampil
+npm run build                 # atau `npm run dev` saat mengembangkan
+php artisan serve
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Buka http://localhost:8000.
 
-## Learning Laravel
+Untuk MySQL (mis. XAMPP), ubah di `.env`:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=campus_lostfound
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+lalu buat database `campus_lostfound` dan jalankan `php artisan migrate:fresh --seed`.
 
-## Laravel Sponsors
+### Akun demo (dari seeder)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@campus.test | password |
+| Mahasiswa | mahasiswa@campus.test | password |
+| Mahasiswa | sari@campus.test | password |
 
-### Premium Partners
+Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasiswa
+(pilihan role hanya muncul kalau `ALLOW_ADMIN_REGISTRATION=true` di `.env`, untuk demo lokal).
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Fitur
 
-## Contributing
+| Fitur | Siapa | Keterangan |
+| --- | --- | --- |
+| Registrasi, login, logout | semua | Password di-hash, session di-regenerate saat login, middleware `auth` + `role` |
+| Katalog + pencarian | publik | Hanya laporan terverifikasi/dikembalikan. Filter nama, kategori, lokasi, jenis; tanpa reload |
+| Detail barang | publik | Ciri rahasia tidak pernah ditampilkan |
+| Laporan barang | mahasiswa | Hilang/ditemukan, foto opsional, ciri rahasia; status awal `menunggu` |
+| Status Laporan | mahasiswa | Laporan milik sendiri + alasan penolakan |
+| Klaim barang | mahasiswa | Hanya barang *ditemukan* yang terverifikasi, bukan milik sendiri, tidak ganda; wajib bukti teks + foto |
+| Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat) |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Alur status:
 
-## Code of Conduct
+- Laporan: `menunggu` → `terverifikasi` (tampil di katalog) atau `ditolak` (+ alasan) → `dikembalikan`
+- Klaim: `menunggu` → `disetujui` atau `ditolak`. Saat pengembalian dikonfirmasi, barang menjadi
+  `dikembalikan` dan klaim lain yang masih menunggu otomatis ditolak.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Database
 
-## Security Vulnerabilities
+| Tabel | Kolom penting |
+| --- | --- |
+| `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`) |
+| `items` | user_id → users, jenis, nama, kategori, tanggal, lokasi, deskripsi, foto, ciri_rahasia, status, alasan_penolakan |
+| `claims` | item_id → items, user_id → users, bukti_teks, bukti_foto, status, alasan_penolakan, dikembalikan_at |
+| `sessions` | session login (driver `database`) |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Client-side rendering
 
-## License
+Halaman berikut dikirim server sebagai "kerangka" HTML. Isinya diambil dengan `fetch()` dari endpoint
+JSON lalu dirender oleh JavaScript di browser:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Halaman | Endpoint JSON | File JS |
+| --- | --- | --- |
+| `/katalog` | `GET /api/katalog?nama=&kategori=&lokasi=&status=&page=` | `resources/js/pages/katalog.js` |
+| `/status-laporan` | `GET /api/laporan-saya` | `resources/js/pages/status.js` |
+| `/klaim` | `GET /api/klaim-saya` | `resources/js/pages/klaim.js` |
+| `/admin` | `GET /api/admin/dashboard` + `POST` aksi admin | `resources/js/pages/admin.js` |
+
+- Endpoint `/api/*` memakai middleware `web`, jadi tetap memakai **session login** yang sama (cookie), plus `auth` dan `role`.
+- Aksi admin (Verifikasi, Tolak, Setujui, Konfirmasi pengembalian) dikirim lewat `fetch` dengan token CSRF,
+  server menjawab JSON, lalu dashboard dirender ulang tanpa reload.
+- Semua teks dari server di-escape (`esc()` di `resources/js/lib/ui.js`) sebelum masuk ke HTML untuk mencegah XSS.
+- Data publik (`ItemResource`) tidak berisi ciri rahasia maupun data pelapor.
+
+## Testing
+
+```bash
+php artisan test
+```

@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Claim;
+use App\Models\Item;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+
+/** GET /api/admin/dashboard — statistik + antrean verifikasi untuk dashboard admin. */
+class AdminDashboardController extends Controller
+{
+    public function __invoke(): JsonResponse
+    {
+        $pending = Item::with('pelapor')->where('status', Item::STATUS_MENUNGGU)->oldest()->oldest('id')->get();
+
+        // Klaim menunggu diperiksa + klaim disetujui yang belum dikonfirmasi pengembaliannya.
+        $claims = Claim::with(['item', 'pengklaim'])
+            ->whereIn('status', [Claim::STATUS_MENUNGGU, Claim::STATUS_DISETUJUI])
+            ->whereNull('dikembalikan_at')
+            ->oldest()->oldest('id')->get();
+
+        return response()->json([
+            'stats' => [
+                ['label' => 'Laporan menunggu', 'value' => Item::where('status', Item::STATUS_MENUNGGU)->count()],
+                ['label' => 'Klaim menunggu', 'value' => Claim::where('status', Claim::STATUS_MENUNGGU)->count()],
+                ['label' => 'Terverifikasi', 'value' => Item::where('status', Item::STATUS_TERVERIFIKASI)->count()],
+                ['label' => 'Dikembalikan', 'value' => Item::where('status', Item::STATUS_DIKEMBALIKAN)->count()],
+            ],
+            'pending' => $pending->map(fn (Item $i) => [
+                'id' => $i->id,
+                'nama' => $i->nama,
+                'jenis' => $i->jenis,
+                'pelapor' => self::orang($i->pelapor),
+                'ciri_rahasia' => $i->ciri_rahasia,
+                'tanggal_label' => $i->tanggal_label,
+                'url' => route('katalog.show', $i),
+                'verifikasi_url' => route('admin.laporan.verifikasi', $i),
+                'tolak_url' => route('admin.laporan.tolak', $i),
+            ]),
+            'claims' => $claims->map(fn (Claim $c) => [
+                'id' => $c->id,
+                'barang' => $c->item->nama,
+                'ciri_rahasia' => $c->item->ciri_rahasia,
+                'pengklaim' => self::orang($c->pengklaim),
+                'bukti_teks' => $c->bukti_teks,
+                'bukti_url' => route('admin.klaim.bukti', $c),
+                'status' => $c->status,
+                'setujui_url' => route('admin.klaim.setujui', $c),
+                'tolak_url' => route('admin.klaim.tolak', $c),
+                'kembalikan_url' => route('admin.klaim.kembalikan', $c),
+            ]),
+        ]);
+    }
+
+    private static function orang(User $u): string
+    {
+        return $u->nim ? "{$u->name} ({$u->nim})" : $u->name;
+    }
+}

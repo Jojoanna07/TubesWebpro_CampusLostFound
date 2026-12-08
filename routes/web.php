@@ -1,76 +1,69 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Api;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\ItemController;
 use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/katalog');
+
+/* ---------- Katalog (publik) ---------- */
+Route::get('/katalog', [ItemController::class, 'index'])->name('katalog');
+Route::get('/katalog/{item}', [ItemController::class, 'show'])->name('katalog.show');
+
+/* ---------- Auth ---------- */
+Route::middleware('guest')->group(function () {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
+
+    Route::view('/registrasi', 'auth.register')->name('register');
+    Route::post('/registrasi', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.post');
+});
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+/* ---------- Area mahasiswa ---------- */
+Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+    Route::view('/dashboard', 'dashboard')->name('dashboard');
+
+    Route::view('/laporan', 'items.create')->name('laporan.create');
+    Route::post('/laporan', [ItemController::class, 'store'])->name('laporan.store');
+    Route::get('/status-laporan', [ItemController::class, 'status'])->name('status.index');
+
+    Route::get('/klaim', [ClaimController::class, 'index'])->name('klaim.index');
+    Route::get('/klaim/ajukan/{item}', [ClaimController::class, 'create'])->name('klaim.create');
+    Route::post('/klaim', [ClaimController::class, 'store'])->name('klaim.store');
+});
+
+/* ---------- Area admin ---------- */
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+    Route::post('/laporan/{item}/verifikasi', [Admin\ItemVerificationController::class, 'verify'])->name('laporan.verifikasi');
+    Route::post('/laporan/{item}/tolak', [Admin\ItemVerificationController::class, 'reject'])->name('laporan.tolak');
+
+    Route::post('/klaim/{claim}/setujui', [Admin\ClaimReviewController::class, 'approve'])->name('klaim.setujui');
+    Route::post('/klaim/{claim}/tolak', [Admin\ClaimReviewController::class, 'reject'])->name('klaim.tolak');
+    Route::post('/klaim/{claim}/kembalikan', [Admin\ClaimReviewController::class, 'markReturned'])->name('klaim.kembalikan');
+    Route::get('/klaim/{claim}/bukti', [Admin\ClaimReviewController::class, 'proof'])->name('klaim.bukti');
+});
 
 /*
 |--------------------------------------------------------------------------
-| FRONTEND ONLY — data & auth di bawah ini hanya DUMMY
+| JSON untuk client-side rendering
 |--------------------------------------------------------------------------
-| Ganti closure dengan Controller + Model saat backend siap.
-| Login dummy: email berawalan "admin" => role admin, selain itu mahasiswa.
+| Dipanggil oleh resources/js/pages/*.js lewat fetch(). Memakai middleware
+| "web" yang sama, jadi login tetap memakai session (cookie) Laravel.
 */
+Route::prefix('api')->name('api.')->group(function () {
+    Route::get('/katalog', [Api\KatalogController::class, 'index'])->name('katalog');
 
-function demoItems(): array
-{
-    return [
-        ['id' => 1, 'nama' => 'Kartu Mahasiswa', 'tipe' => 'ditemukan', 'kategori' => 'Dokumen atau Kartu', 'lokasi' => 'Area Kantin', 'tanggal' => '21 Oktober 2026', 'deskripsi' => 'Kartu mahasiswa ditemukan di meja area kantin.'],
-        ['id' => 2, 'nama' => 'Payung Biru', 'tipe' => 'ditemukan', 'kategori' => 'Barang Pribadi', 'lokasi' => 'Gedung Fakultas Informatika', 'tanggal' => '18 Oktober 2026', 'deskripsi' => 'Payung lipat warna biru tua.'],
-        ['id' => 3, 'nama' => 'Botol Minum Hijau', 'tipe' => 'ditemukan', 'kategori' => 'Barang Pribadi', 'lokasi' => 'Perpustakaan', 'tanggal' => '15 Oktober 2026', 'deskripsi' => 'Botol minum hijau, tertinggal di rak baca.'],
-        ['id' => 4, 'nama' => 'Dompet Hitam', 'tipe' => 'hilang', 'kategori' => 'Barang Pribadi', 'lokasi' => 'Perpustakaan', 'tanggal' => '22 Oktober 2026', 'deskripsi' => 'Dompet kulit hitam, hilang di sekitar perpustakaan.'],
-        ['id' => 5, 'nama' => 'Tas Hitam', 'tipe' => 'ditemukan', 'kategori' => 'Barang Pribadi', 'lokasi' => 'Gedung Fakultas Informatika', 'tanggal' => '17 Oktober 2026', 'deskripsi' => 'Tas ransel hitam tanpa nama.'],
-        ['id' => 6, 'nama' => 'Charger Labtop', 'tipe' => 'hilang', 'kategori' => 'Elektronik', 'lokasi' => 'Ruang Kelas', 'tanggal' => '23 Oktober 2026', 'deskripsi' => 'Charger laptop 65W, kabel agak kusut.'],
-    ];
-}
+    Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+        Route::get('/laporan-saya', [Api\MahasiswaController::class, 'laporan'])->name('laporan.saya');
+        Route::get('/klaim-saya', [Api\MahasiswaController::class, 'klaim'])->name('klaim.saya');
+    });
 
-Route::get('/', fn () => redirect()->route('katalog'));
-
-/* ---------- Katalog (publik) ---------- */
-Route::get('/katalog', function (Request $r) {
-    $items = collect(demoItems())
-        ->when($r->nama, fn ($c, $v) => $c->filter(fn ($i) => str_contains(strtolower($i['nama']), strtolower($v))))
-        ->when($r->kategori, fn ($c, $v) => $c->where('kategori', $v))
-        ->when($r->lokasi, fn ($c, $v) => $c->filter(fn ($i) => str_contains(strtolower($i['lokasi']), strtolower($v))))
-        ->when($r->status, fn ($c, $v) => $c->where('tipe', $v))
-        ->values();
-
-    return view('items.index', ['items' => $items, 'total' => count(demoItems())]);
-})->name('katalog');
-
-Route::get('/katalog/{id}', function ($id) {
-    $item = collect(demoItems())->firstWhere('id', (int) $id) ?? abort(404);
-    return view('items.show', compact('item'));
-})->name('katalog.show');
-
-/* ---------- Auth (dummy) ---------- */
-Route::view('/login', 'auth.login')->name('login');
-Route::post('/login', function (Request $r) {
-    $role = str_starts_with(strtolower($r->email ?? ''), 'admin') ? 'admin' : 'mahasiswa';
-    session(['demo_role' => $role, 'demo_name' => $role === 'admin' ? 'Admin Kampus' : 'Mahasiswa']);
-    return redirect()->route($role === 'admin' ? 'admin.dashboard' : 'dashboard');
-})->name('login.post');
-
-Route::view('/registrasi', 'auth.register')->name('register');
-Route::post('/registrasi', fn () => redirect()->route('login')->with('status', 'Akun berhasil dibuat. Silakan masuk.'))->name('register.post');
-
-Route::post('/logout', function () {
-    session()->flush();
-    return redirect()->route('login');
-})->name('logout');
-
-/* ---------- Area mahasiswa ---------- */
-Route::view('/dashboard', 'dashboard')->name('dashboard');
-Route::view('/laporan', 'items.create')->name('laporan.create');
-Route::post('/laporan', fn () => redirect()->route('status.index')->with('status', 'Laporan terkirim dan menunggu verifikasi admin.'))->name('laporan.store');
-
-Route::get('/klaim', fn () => view('claims.index'))->name('klaim.index');
-Route::get('/klaim/ajukan/{id}', function ($id) {
-    $item = collect(demoItems())->firstWhere('id', (int) $id) ?? abort(404);
-    return view('claims.create', compact('item'));
-})->name('klaim.create');
-Route::post('/klaim', fn () => redirect()->route('klaim.index')->with('status', 'Klaim terkirim dan menunggu pemeriksaan admin.'))->name('klaim.store');
-
-Route::view('/status-laporan', 'reports.status')->name('status.index');
-
-/* ---------- Area admin ---------- */
-Route::view('/admin', 'admin.dashboard')->name('admin.dashboard');
+    Route::get('/admin/dashboard', Api\AdminDashboardController::class)
+        ->middleware(['auth', 'role:admin'])->name('admin.dashboard');
+});

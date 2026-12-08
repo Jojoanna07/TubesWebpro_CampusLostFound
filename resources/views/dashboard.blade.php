@@ -10,7 +10,7 @@
     ];
 @endphp
 <div class="mb-6 text-center">
-    <h1 class="text-3xl">Selamat Datang, {{ session('demo_name', 'Mahasiswa') }}</h1>
+    <h1 class="text-3xl">Selamat Datang, {{ auth()->user()->name }}</h1>
     <p class="text-xs font-semibold">Dashboard Pengguna</p>
     <p class="text-sm font-semibold">Silakan pilih fitur yang ingin digunakan.</p>
 </div>

@@ -14,10 +14,12 @@
     <div>
         <label for="deskripsi" class="mb-1 block font-display text-sm font-bold">Deskripsi Barang</label>
         <textarea id="deskripsi" name="deskripsi" rows="3" class="input" placeholder="Deskripsi umum untuk katalog">{{ old('deskripsi') }}</textarea>
+        @error('deskripsi')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
     </div>
     <div>
         <label for="foto" class="mb-1 block font-display text-sm font-bold">Foto Barang (Opsional)</label>
         <input id="foto" name="foto" type="file" accept="image/*" class="input file:mr-3 file:rounded file:border file:border-neutral-400 file:bg-neutral-200 file:px-3 file:py-1 file:text-xs">
+        @error('foto')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
     </div>
     <div>
         <label for="ciri_rahasia" class="mb-1 block font-display text-sm font-bold">Ciri Rahasia (Hanya Untuk Admin)</label>
@@ -29,10 +31,10 @@
 
 <section class="panel mx-auto mt-6 max-w-xl">
     <h2 class="text-lg">Daftar Laporan Saya</h2>
-    @if (session('demo_role') === 'mahasiswa')
+    @auth
         <p class="mt-1 text-sm">Pantau semua laporanmu di <a href="{{ route('status.index') }}" class="font-bold underline">Status Laporan</a>.</p>
     @else
         <p class="mt-1 text-sm text-neutral-500">Mau melihat laporan milikmu? <a href="{{ route('login') }}" class="font-bold text-ink underline">Login sekarang</a></p>
-    @endif
+    @endauth
 </section>
 @endsection

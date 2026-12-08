@@ -8,4 +8,5 @@
             <option value="{{ $v }}" @selected(old($name, $selected ?? request($name)) == $v)>{{ $text }}</option>
         @endforeach
     </select>
+    @error($name)<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
 </div>
