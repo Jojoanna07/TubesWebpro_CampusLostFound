@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\Api;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\ItemController;
@@ -46,4 +47,23 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/klaim/{claim}/tolak', [Admin\ClaimReviewController::class, 'reject'])->name('klaim.tolak');
     Route::post('/klaim/{claim}/kembalikan', [Admin\ClaimReviewController::class, 'markReturned'])->name('klaim.kembalikan');
     Route::get('/klaim/{claim}/bukti', [Admin\ClaimReviewController::class, 'proof'])->name('klaim.bukti');
+});
+
+/*
+|--------------------------------------------------------------------------
+| JSON untuk client-side rendering
+|--------------------------------------------------------------------------
+| Dipanggil oleh resources/js/pages/*.js lewat fetch(). Memakai middleware
+| "web" yang sama, jadi login tetap memakai session (cookie) Laravel.
+*/
+Route::prefix('api')->name('api.')->group(function () {
+    Route::get('/katalog', [Api\KatalogController::class, 'index'])->name('katalog');
+
+    Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+        Route::get('/laporan-saya', [Api\MahasiswaController::class, 'laporan'])->name('laporan.saya');
+        Route::get('/klaim-saya', [Api\MahasiswaController::class, 'klaim'])->name('klaim.saya');
+    });
+
+    Route::get('/admin/dashboard', Api\AdminDashboardController::class)
+        ->middleware(['auth', 'role:admin'])->name('admin.dashboard');
 });

@@ -23,7 +23,7 @@ class CampusLostFoundTest extends TestCase
     {
         $this->post('/registrasi', [
             'name' => 'Budi', 'nim' => '2210001', 'email' => 'budi@campus.test',
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123', 'role' => 'mahasiswa',
+            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
         ])->assertRedirect(route('login'));
 
         $this->assertDatabaseHas('users', ['email' => 'budi@campus.test', 'role' => 'mahasiswa']);
@@ -77,28 +77,48 @@ class CampusLostFoundTest extends TestCase
 
     /* ---------- Katalog ---------- */
 
-    public function test_katalog_hanya_menampilkan_laporan_publik(): void
+    public function test_halaman_katalog_memuat_kerangka_csr(): void
+    {
+        $this->get('/katalog')->assertOk()
+            ->assertSee('data-csr="katalog"', false)
+            ->assertSee(route('api.katalog'), false);
+    }
+
+    public function test_api_katalog_hanya_menampilkan_laporan_publik(): void
     {
         Item::factory()->terverifikasi()->create(['nama' => 'Payung Biru']);
         Item::factory()->dikembalikan()->create(['nama' => 'Botol Hijau']);
         Item::factory()->create(['nama' => 'Masih Menunggu']);
         Item::factory()->create(['nama' => 'Ditolak Item', 'status' => 'ditolak']);
 
-        $this->get('/katalog')
+        $this->getJson('/api/katalog')
             ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.total_publik', 2)
             ->assertSee('Payung Biru')->assertSee('Botol Hijau')
             ->assertDontSee('Masih Menunggu')->assertDontSee('Ditolak Item');
     }
 
-    public function test_katalog_filter(): void
+    public function test_api_katalog_filter(): void
     {
         Item::factory()->terverifikasi()->hilang()->create(['nama' => 'Dompet Hitam', 'kategori' => 'Barang Pribadi', 'lokasi' => 'Perpustakaan']);
         Item::factory()->terverifikasi()->ditemukan()->create(['nama' => 'Charger', 'kategori' => 'Elektronik', 'lokasi' => 'Kantin']);
 
-        $this->get('/katalog?nama=dompet')->assertSee('Dompet Hitam')->assertDontSee('Charger');
-        $this->get('/katalog?kategori=Elektronik')->assertSee('Charger')->assertDontSee('Dompet Hitam');
-        $this->get('/katalog?lokasi=kantin')->assertSee('Charger')->assertDontSee('Dompet Hitam');
-        $this->get('/katalog?status=hilang')->assertSee('Dompet Hitam')->assertDontSee('Charger');
+        $this->getJson('/api/katalog?nama=dompet')->assertSee('Dompet Hitam')->assertDontSee('Charger');
+        $this->getJson('/api/katalog?kategori=Elektronik')->assertSee('Charger')->assertDontSee('Dompet Hitam');
+        $this->getJson('/api/katalog?lokasi=kantin')->assertSee('Charger')->assertDontSee('Dompet Hitam');
+        $this->getJson('/api/katalog?status=hilang')->assertSee('Dompet Hitam')->assertDontSee('Charger');
+        $this->getJson('/api/katalog?kategori=Ngawur')->assertStatus(422);
+    }
+
+    public function test_api_katalog_tidak_membocorkan_ciri_rahasia_dan_pelapor(): void
+    {
+        $item = Item::factory()->terverifikasi()->create(['ciri_rahasia' => 'RAHASIA-123']);
+
+        $this->getJson('/api/katalog')->assertOk()
+            ->assertDontSee('RAHASIA-123')
+            ->assertDontSee($item->pelapor->email)
+            ->assertJsonMissingPath('data.0.ciri_rahasia');
     }
 
     public function test_detail_tidak_membocorkan_ciri_rahasia(): void
@@ -162,14 +182,26 @@ class CampusLostFoundTest extends TestCase
         $this->actingAs($this->admin())->post('/laporan', $data)->assertForbidden();
     }
 
-    public function test_status_laporan_hanya_milik_sendiri_dan_menampilkan_alasan(): void
+    public function test_api_laporan_saya_hanya_milik_sendiri_dan_menampilkan_alasan(): void
     {
         $m = $this->mahasiswa();
         Item::factory()->for($m, 'pelapor')->create(['nama' => 'Milik Saya', 'status' => 'ditolak', 'alasan_penolakan' => 'Foto buram']);
         Item::factory()->create(['nama' => 'Milik Orang Lain']);
 
-        $this->actingAs($m)->get('/status-laporan')
-            ->assertSee('Milik Saya')->assertSee('Foto buram')->assertDontSee('Milik Orang Lain');
+        $this->actingAs($m)->get('/status-laporan')->assertOk()->assertSee('data-csr="status"', false);
+        $this->actingAs($m)->getJson('/api/laporan-saya')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nama', 'Milik Saya')
+            ->assertJsonPath('data.0.alasan_penolakan', 'Foto buram')
+            ->assertDontSee('Milik Orang Lain');
+    }
+
+    public function test_api_mahasiswa_butuh_login_dan_role(): void
+    {
+        $this->getJson('/api/laporan-saya')->assertUnauthorized();
+        $this->getJson('/api/klaim-saya')->assertUnauthorized();
+        $this->actingAs($this->admin())->getJson('/api/laporan-saya')->assertForbidden();
     }
 
     /* ---------- Klaim ---------- */
@@ -281,11 +313,52 @@ class CampusLostFoundTest extends TestCase
         $this->actingAs($this->admin())->get(route('admin.klaim.bukti', $claim))->assertOk();
     }
 
-    public function test_dashboard_admin_menampilkan_statistik(): void
+    public function test_api_klaim_saya(): void
+    {
+        $m = $this->mahasiswa();
+        $item = Item::factory()->ditemukan()->terverifikasi()->create(['nama' => 'Payung Biru']);
+        Claim::factory()->for($item)->for($m, 'pengklaim')->create(['status' => 'ditolak', 'alasan_penolakan' => 'Bukti kurang']);
+        Claim::factory()->create();
+
+        $this->actingAs($m)->getJson('/api/klaim-saya')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.barang', 'Payung Biru')
+            ->assertJsonPath('data.0.status', 'ditolak')
+            ->assertJsonPath('data.0.alasan_penolakan', 'Bukti kurang');
+    }
+
+    public function test_api_dashboard_admin(): void
     {
         Item::factory()->count(2)->create();
         Item::factory()->terverifikasi()->create();
+        Claim::factory()->create();
 
-        $this->actingAs($this->admin())->get('/admin')->assertOk()->assertSee('Laporan menunggu');
+        $this->actingAs($this->admin())->get('/admin')->assertOk()->assertSee('data-csr="admin"', false);
+        $this->actingAs($this->admin())->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.0.label', 'Laporan menunggu')
+            ->assertJsonPath('stats.0.value', 2)
+            ->assertJsonPath('stats.1.value', 1)
+            ->assertJsonCount(2, 'pending')
+            ->assertJsonCount(1, 'claims');
+
+        $this->actingAs($this->mahasiswa())->getJson('/api/admin/dashboard')->assertForbidden();
+    }
+
+    public function test_aksi_admin_lewat_fetch_mengembalikan_json(): void
+    {
+        $admin = $this->admin();
+        $a = Item::factory()->create(['nama' => 'Jaket Abu']);
+        $b = Item::factory()->create();
+
+        $this->actingAs($admin)->postJson(route('admin.laporan.verifikasi', $a))
+            ->assertOk()->assertJsonPath('message', 'Laporan "Jaket Abu" diverifikasi.');
+        $this->actingAs($admin)->postJson(route('admin.laporan.verifikasi', $a))
+            ->assertStatus(422)->assertJsonPath('message', 'Laporan ini sudah diproses.');
+        $this->actingAs($admin)->postJson(route('admin.laporan.tolak', $b), [])
+            ->assertStatus(422)->assertJsonValidationErrors('alasan');
+        $this->actingAs($admin)->postJson(route('admin.laporan.tolak', $b), ['alasan' => 'Kurang jelas'])->assertOk();
+        $this->assertSame('ditolak', $b->fresh()->status);
     }
 }

@@ -32,6 +32,9 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        // Form publik tidak lagi menampilkan pilihan role; default-nya mahasiswa.
+        $request->mergeIfMissing(['role' => User::ROLE_MAHASISWA]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'nim' => ['required_if:role,mahasiswa', 'nullable', 'string', 'max:20', 'unique:users,nim'],

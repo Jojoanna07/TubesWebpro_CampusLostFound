@@ -1,41 +1,97 @@
 # Campus Lost & Found
 
-Sistem informasi barang hilang & ditemukan di kampus (Tubes Pemrograman Web). Laravel 12 + Blade + Tailwind.
+Sistem informasi barang hilang dan ditemukan di lingkungan kampus (Tugas Besar Pemrograman Web).
 
-## Setup
+- **Backend:** Laravel 12 (PHP 8.2+), login berbasis session, database SQLite (bisa diganti MySQL)
+- **Frontend:** Blade + Tailwind CSS 4 (Vite)
+- **Client-side rendering:** katalog, Status Laporan, Klaim Saya, dan Dashboard Admin dirender di browser dengan JavaScript dari data JSON (lihat bagian di bawah)
+
+## Cara menjalankan
 
 ```bash
 composer install
-cp .env.example .env
+npm install
+cp .env.example .env          # Windows: copy .env.example .env
 php artisan key:generate
-touch database/database.sqlite        # DB_CONNECTION=sqlite (default)
-php artisan migrate --seed            # buat tabel + data demo
-php artisan storage:link              # supaya foto barang tampil
-npm install && npm run dev            # terminal 1
-php artisan serve                     # terminal 2
+php artisan migrate --seed    # buat tabel + data demo (SQLite: jawab "yes" untuk membuat file database)
+php artisan storage:link      # supaya foto barang bisa tampil
+npm run build                 # atau `npm run dev` saat mengembangkan
+php artisan serve
 ```
 
-Akun demo (password: `password`): `admin@campus.test` (admin), `mahasiswa@campus.test`, `sari@campus.test`.
+Buka http://localhost:8000.
 
-Tes: `php artisan test`
+Untuk MySQL (mis. XAMPP), ubah di `.env`:
 
-## Alur & aturan bisnis
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=campus_lostfound
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-1. Mahasiswa membuat laporan (hilang / ditemukan) → status `menunggu`.
-2. Admin memverifikasi (`terverifikasi`) atau menolak dengan alasan (`ditolak`).
-3. Katalog publik hanya menampilkan laporan `terverifikasi` dan `dikembalikan`.
-4. Untuk barang **ditemukan** yang sudah terverifikasi, mahasiswa lain bisa mengajukan klaim (teks ciri + foto bukti).
-5. Admin mencocokkan bukti dengan "ciri rahasia" pelapor → klaim `disetujui` / `ditolak`.
-6. Admin konfirmasi pengembalian → barang `dikembalikan`, klaim lain yang menunggu otomatis ditolak.
+lalu buat database `campus_lostfound` dan jalankan `php artisan migrate:fresh --seed`.
 
-Catatan keamanan: `ciri_rahasia` tidak pernah tampil di halaman publik; foto bukti klaim disimpan di disk privat dan hanya bisa dibuka admin; `role` tidak bisa diisi dari request. Pilihan role **Admin** di form registrasi ditolak kecuali `ALLOW_ADMIN_REGISTRATION=true` di `.env` (khusus demo lokal).
+### Akun demo (dari seeder)
 
-## Struktur backend
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@campus.test | password |
+| Mahasiswa | mahasiswa@campus.test | password |
+| Mahasiswa | sari@campus.test | password |
 
-| Bagian | File |
-|---|---|
-| Tabel | `users` (+`nim`,`role`), `items`, `claims` — lihat `database/migrations` |
-| Model | `User`, `Item`, `Claim` |
-| Controller | `AuthController`, `ItemController`, `ClaimController`, `Admin\{Dashboard,ItemVerification,ClaimReview}Controller` |
-| Akses | middleware `auth` + `role:mahasiswa` / `role:admin` (`EnsureRole`) |
-| Route | `routes/web.php` |
+Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasiswa
+(pilihan role hanya muncul kalau `ALLOW_ADMIN_REGISTRATION=true` di `.env`, untuk demo lokal).
+
+## Fitur
+
+| Fitur | Siapa | Keterangan |
+| --- | --- | --- |
+| Registrasi, login, logout | semua | Password di-hash, session di-regenerate saat login, middleware `auth` + `role` |
+| Katalog + pencarian | publik | Hanya laporan terverifikasi/dikembalikan. Filter nama, kategori, lokasi, jenis; tanpa reload |
+| Detail barang | publik | Ciri rahasia tidak pernah ditampilkan |
+| Laporan barang | mahasiswa | Hilang/ditemukan, foto opsional, ciri rahasia; status awal `menunggu` |
+| Status Laporan | mahasiswa | Laporan milik sendiri + alasan penolakan |
+| Klaim barang | mahasiswa | Hanya barang *ditemukan* yang terverifikasi, bukan milik sendiri, tidak ganda; wajib bukti teks + foto |
+| Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat) |
+
+Alur status:
+
+- Laporan: `menunggu` → `terverifikasi` (tampil di katalog) atau `ditolak` (+ alasan) → `dikembalikan`
+- Klaim: `menunggu` → `disetujui` atau `ditolak`. Saat pengembalian dikonfirmasi, barang menjadi
+  `dikembalikan` dan klaim lain yang masih menunggu otomatis ditolak.
+
+## Database
+
+| Tabel | Kolom penting |
+| --- | --- |
+| `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`) |
+| `items` | user_id → users, jenis, nama, kategori, tanggal, lokasi, deskripsi, foto, ciri_rahasia, status, alasan_penolakan |
+| `claims` | item_id → items, user_id → users, bukti_teks, bukti_foto, status, alasan_penolakan, dikembalikan_at |
+| `sessions` | session login (driver `database`) |
+
+## Client-side rendering
+
+Halaman berikut dikirim server sebagai "kerangka" HTML. Isinya diambil dengan `fetch()` dari endpoint
+JSON lalu dirender oleh JavaScript di browser:
+
+| Halaman | Endpoint JSON | File JS |
+| --- | --- | --- |
+| `/katalog` | `GET /api/katalog?nama=&kategori=&lokasi=&status=&page=` | `resources/js/pages/katalog.js` |
+| `/status-laporan` | `GET /api/laporan-saya` | `resources/js/pages/status.js` |
+| `/klaim` | `GET /api/klaim-saya` | `resources/js/pages/klaim.js` |
+| `/admin` | `GET /api/admin/dashboard` + `POST` aksi admin | `resources/js/pages/admin.js` |
+
+- Endpoint `/api/*` memakai middleware `web`, jadi tetap memakai **session login** yang sama (cookie), plus `auth` dan `role`.
+- Aksi admin (Verifikasi, Tolak, Setujui, Konfirmasi pengembalian) dikirim lewat `fetch` dengan token CSRF,
+  server menjawab JSON, lalu dashboard dirender ulang tanpa reload.
+- Semua teks dari server di-escape (`esc()` di `resources/js/lib/ui.js`) sebelum masuk ke HTML untuk mencegah XSS.
+- Data publik (`ItemResource`) tidak berisi ciri rahasia maupun data pelapor.
+
+## Testing
+
+```bash
+php artisan test
+```

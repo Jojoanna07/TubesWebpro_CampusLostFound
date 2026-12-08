@@ -10,7 +10,12 @@
     <x-field label="Email" name="email" type="email" placeholder="Masukkan email" />
     <x-field label="Password" name="password" type="password" placeholder="Masukkan password" />
     <x-field label="Konfirmasi Password" name="password_confirmation" type="password" placeholder="Masukkan ulang password" />
-    <x-select label="Role Akun" name="role" placeholder="Pilih role" :options="['mahasiswa' => 'Mahasiswa', 'admin' => 'Admin']" />
+    {{-- Akun admin dibuat lewat seeder. Pilihan role hanya muncul kalau ALLOW_ADMIN_REGISTRATION=true (demo lokal). --}}
+    @if (config('campus.allow_admin_registration'))
+        <x-select label="Role Akun" name="role" placeholder="Pilih role" :options="['mahasiswa' => 'Mahasiswa', 'admin' => 'Admin']" />
+    @else
+        <input type="hidden" name="role" value="mahasiswa">
+    @endif
     <button class="btn-primary w-full">Daftar</button>
     <p class="text-center text-sm">Sudah memiliki akun? <a href="{{ route('login') }}" class="font-bold underline">Login sekarang</a></p>
 </form>

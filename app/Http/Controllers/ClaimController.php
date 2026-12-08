@@ -10,11 +10,10 @@ use Illuminate\View\View;
 
 class ClaimController extends Controller
 {
-    public function index(Request $request): View
+    /** "Klaim Saya": daftar diambil dari GET /api/klaim-saya (client-side rendering). */
+    public function index(): View
     {
-        return view('claims.index', [
-            'claims' => $request->user()->claims()->with('item')->latest()->get(),
-        ]);
+        return view('claims.index');
     }
 
     public function create(Request $request, Item $item): View|RedirectResponse

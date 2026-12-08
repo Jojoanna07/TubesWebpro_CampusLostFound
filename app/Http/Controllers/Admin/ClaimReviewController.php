@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Claim;
 use App\Models\Item;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,48 +14,48 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ClaimReviewController extends Controller
 {
-    public function approve(Claim $claim): RedirectResponse
+    public function approve(Request $request, Claim $claim): JsonResponse|RedirectResponse
     {
-        return DB::transaction(function () use ($claim) {
+        return DB::transaction(function () use ($request, $claim) {
             $claim = Claim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
 
             if ($claim->status !== Claim::STATUS_MENUNGGU) {
-                return back()->with('error', 'Klaim ini sudah diproses.');
+                return $this->respond($request, 'Klaim ini sudah diproses.', false);
             }
             // Satu barang hanya boleh punya satu klaim yang disetujui.
             $ada = Claim::where('item_id', $claim->item_id)
                 ->where('status', Claim::STATUS_DISETUJUI)->exists();
             if ($ada) {
-                return back()->with('error', 'Barang ini sudah punya klaim yang disetujui.');
+                return $this->respond($request, 'Barang ini sudah punya klaim yang disetujui.', false);
             }
 
             $claim->update(['status' => Claim::STATUS_DISETUJUI, 'alasan_penolakan' => null]);
 
-            return back()->with('status', 'Klaim disetujui. Hubungi pengklaim untuk pengambilan barang.');
+            return $this->respond($request, 'Klaim disetujui. Hubungi pengklaim untuk pengambilan barang.');
         });
     }
 
-    public function reject(Request $request, Claim $claim): RedirectResponse
+    public function reject(Request $request, Claim $claim): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['alasan' => ['required', 'string', 'max:500']]);
 
         if ($claim->status !== Claim::STATUS_MENUNGGU) {
-            return back()->with('error', 'Klaim ini sudah diproses.');
+            return $this->respond($request, 'Klaim ini sudah diproses.', false);
         }
 
         $claim->update(['status' => Claim::STATUS_DITOLAK, 'alasan_penolakan' => $data['alasan']]);
 
-        return back()->with('status', 'Klaim ditolak.');
+        return $this->respond($request, 'Klaim ditolak.');
     }
 
     /** Konfirmasi barang sudah diambil pemiliknya. */
-    public function markReturned(Claim $claim): RedirectResponse
+    public function markReturned(Request $request, Claim $claim): JsonResponse|RedirectResponse
     {
-        return DB::transaction(function () use ($claim) {
+        return DB::transaction(function () use ($request, $claim) {
             $claim = Claim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
 
             if ($claim->status !== Claim::STATUS_DISETUJUI || $claim->dikembalikan_at) {
-                return back()->with('error', 'Hanya klaim yang disetujui yang bisa dikonfirmasi pengembaliannya.');
+                return $this->respond($request, 'Hanya klaim yang disetujui yang bisa dikonfirmasi pengembaliannya.', false);
             }
 
             $claim->update(['dikembalikan_at' => now()]);
@@ -68,7 +69,7 @@ class ClaimReviewController extends Controller
                     'alasan_penolakan' => 'Barang sudah dikembalikan kepada pemiliknya.',
                 ]);
 
-            return back()->with('status', 'Pengembalian barang dikonfirmasi.');
+            return $this->respond($request, 'Pengembalian barang dikonfirmasi.');
         });
     }
 

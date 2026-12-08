@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Katalog Barang') — Campus Lost &amp; Found</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=playfair-display:700i,900i|mulish:400,600,700" rel="stylesheet">
@@ -41,6 +42,8 @@
     </header>
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        {{-- Tempat pesan dari JavaScript (aksi tanpa reload) --}}
+        <div data-flash aria-live="polite"></div>
         @if (session('status'))
             <div class="mx-auto mb-6 max-w-3xl rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800" role="status">{{ session('status') }}</div>
         @endif

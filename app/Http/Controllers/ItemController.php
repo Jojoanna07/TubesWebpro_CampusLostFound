@@ -10,26 +10,13 @@ use Illuminate\View\View;
 
 class ItemController extends Controller
 {
-    /** Katalog publik: hanya laporan terverifikasi / dikembalikan. */
-    public function index(Request $request): View
+    /**
+     * Katalog publik. Halaman ini hanya "kerangka"; daftar barang diambil dari
+     * GET /api/katalog dan dirender di browser (resources/js/pages/katalog.js).
+     */
+    public function index(): View
     {
-        $filters = $request->validate([
-            'nama' => ['nullable', 'string', 'max:100'],
-            'kategori' => ['nullable', Rule::in(Item::KATEGORI)],
-            'lokasi' => ['nullable', 'string', 'max:150'],
-            'status' => ['nullable', Rule::in([Item::JENIS_HILANG, Item::JENIS_DITEMUKAN])],
-        ]);
-
-        $items = Item::publik()
-            ->filter($filters)
-            ->latest('tanggal')->latest('id')
-            ->paginate(12)
-            ->withQueryString();
-
-        return view('items.index', [
-            'items' => $items,
-            'total' => Item::publik()->count(),
-        ]);
+        return view('items.index', ['kategori' => Item::KATEGORI]);
     }
 
     public function show(Request $request, Item $item): View
@@ -79,11 +66,9 @@ class ItemController extends Controller
             ->with('status', 'Laporan terkirim dan menunggu verifikasi admin.');
     }
 
-    /** "Status Laporan": semua laporan milik user yang login. */
-    public function status(Request $request): View
+    /** "Status Laporan": daftar diambil dari GET /api/laporan-saya (client-side rendering). */
+    public function status(): View
     {
-        return view('reports.status', [
-            'reports' => $request->user()->items()->latest()->get(),
-        ]);
+        return view('reports.status');
     }
 }
