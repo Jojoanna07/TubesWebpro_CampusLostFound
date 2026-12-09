@@ -361,4 +361,27 @@ class CampusLostFoundTest extends TestCase
         $this->actingAs($admin)->postJson(route('admin.laporan.tolak', $b), ['alasan' => 'Kurang jelas'])->assertOk();
         $this->assertSame('ditolak', $b->fresh()->status);
     }
+
+    public function test_logout_mengakhiri_sesi(): void
+    {
+        $this->actingAs($this->mahasiswa())->post('/logout')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_register_menolak_email_dan_nim_yang_sudah_dipakai(): void
+    {
+        $ada = $this->mahasiswa();
+
+        $this->post('/registrasi', [
+            'name' => 'Dobel', 'nim' => $ada->nim, 'email' => $ada->email,
+            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
+        ])->assertSessionHasErrors(['email', 'nim']);
+    }
+
+    public function test_user_yang_sudah_login_diarahkan_dari_halaman_login(): void
+    {
+        $this->actingAs($this->admin())->get('/login')->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($this->mahasiswa())->get('/login')->assertRedirect(route('dashboard'));
+    }
+
 }

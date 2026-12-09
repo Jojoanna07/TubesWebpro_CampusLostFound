@@ -8,6 +8,7 @@
     <x-field label="Email" name="email" type="email" placeholder="Masukkan email" />
     <x-field label="Password" name="password" type="password" placeholder="Masukkan password" />
     <button class="btn-primary w-full">Login</button>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
     <p class="text-center text-sm">Belum punya akun? <a href="{{ route('register') }}" class="font-bold underline">Daftar sekarang</a></p>
 </form>
 @endsection
