@@ -2,7 +2,9 @@ import './bootstrap';
 import { initAdmin } from './pages/admin';
 import { initKatalog } from './pages/katalog';
 import { initKlaim } from './pages/klaim';
+import { initNotifikasi } from './pages/notifikasi';
 import { initStatus } from './pages/status';
+import { initNotifBadge } from './lib/notif';
 
 /*
  * Client-side rendering: setiap halaman yang datanya dirender di browser
@@ -13,8 +15,11 @@ const pages = {
     status: initStatus,
     klaim: initKlaim,
     admin: initAdmin,
+    notifikasi: initNotifikasi,
 };
 
 document.querySelectorAll('[data-csr]').forEach((root) => {
     pages[root.dataset.csr]?.(root);
 });
+
+initNotifBadge();
