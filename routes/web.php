@@ -31,6 +31,8 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::post('/laporan', [ItemController::class, 'store'])->name('laporan.store');
     Route::get('/status-laporan', [ItemController::class, 'status'])->name('status.index');
 
+    Route::view('/notifikasi', 'notifikasi.index')->name('notifikasi.index');
+
     Route::get('/klaim', [ClaimController::class, 'index'])->name('klaim.index');
     Route::get('/klaim/ajukan/{item}', [ClaimController::class, 'create'])->name('klaim.create');
     Route::post('/klaim', [ClaimController::class, 'store'])->name('klaim.store');
@@ -62,6 +64,14 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
         Route::get('/laporan-saya', [Api\MahasiswaController::class, 'laporan'])->name('laporan.saya');
         Route::get('/klaim-saya', [Api\MahasiswaController::class, 'klaim'])->name('klaim.saya');
+    });
+
+    // Notifikasi milik user yang login (selalu dibatasi ke user itu di controller).
+    Route::middleware('auth')->prefix('notifikasi')->name('notifikasi.')->group(function () {
+        Route::get('/', [Api\NotifikasiController::class, 'index'])->name('index');
+        Route::get('/jumlah', [Api\NotifikasiController::class, 'jumlah'])->name('jumlah');
+        Route::post('/baca', [Api\NotifikasiController::class, 'bacaSemua'])->name('baca-semua');
+        Route::post('/{id}/baca', [Api\NotifikasiController::class, 'baca'])->name('baca');
     });
 
     Route::get('/admin/dashboard', Api\AdminDashboardController::class)
