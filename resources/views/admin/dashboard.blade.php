@@ -9,7 +9,7 @@
 
     <div class="mx-auto mb-6 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4" data-admin-stats aria-live="polite"></div>
 
-    <section class="panel mx-auto mb-6 max-w-5xl">
+    <section id="laporan" class="panel mx-auto mb-6 max-w-5xl">
         <h2 class="mb-4 text-lg">Laporan menunggu verifikasi</h2>
         <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -19,7 +19,7 @@
         </div>
     </section>
 
-    <section class="panel mx-auto max-w-5xl">
+    <section id="klaim" class="panel mx-auto max-w-5xl">
         <h2 class="mb-4 text-lg">Klaim menunggu pemeriksaan</h2>
         <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">

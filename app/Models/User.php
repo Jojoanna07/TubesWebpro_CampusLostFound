@@ -21,7 +21,7 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-    protected $fillable = ['name', 'nim', 'email', 'password'];
+    protected $fillable = ['name', 'nim', 'no_hp', 'email', 'password'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -36,6 +36,12 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /** Semua admin (penerima notifikasi laporan/klaim baru). */
+    public static function admins()
+    {
+        return static::where('role', self::ROLE_ADMIN)->get();
     }
 
     public function items(): HasMany

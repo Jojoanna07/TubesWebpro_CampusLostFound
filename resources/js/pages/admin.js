@@ -19,6 +19,23 @@ function actionButton(url, cls, text) {
     return `<form data-action="${esc(url)}" class="mb-2 inline"><button class="${cls}">${text}</button></form>`;
 }
 
+/** Form setujui klaim: admin wajib mengisi lokasi + jadwal pengambilan (serah terima lewat admin). */
+function pickupForm(url, label, p = null, button = 'Setujui') {
+    const v = (k) => esc(p?.[k] ?? '');
+    return `
+<form data-action="${esc(url)}" data-fields class="mt-2 grid gap-1 text-left">
+    <input name="lokasi_pengambilan" required maxlength="150" value="${v('lokasi')}" placeholder="Lokasi ambil, mis. TULT lt. 6 ruang 6.04" aria-label="Lokasi pengambilan ${esc(label)}" class="input py-1 text-xs">
+    <input name="jadwal_pengambilan" required maxlength="100" value="${v('jadwal')}" placeholder="Jadwal, mis. Senin–Jumat 09.00–15.00" aria-label="Jadwal pengambilan ${esc(label)}" class="input py-1 text-xs">
+    <input name="kontak_pengambilan" maxlength="100" value="${v('kontak')}" placeholder="Kontak admin/pos (opsional)" aria-label="Kontak pengambilan ${esc(label)}" class="input py-1 text-xs">
+    <button class="btn-ok">${esc(button)}</button>
+</form>`;
+}
+
+function pickupInfo(p) {
+    if (!p) return '';
+    return `<p class="mt-1 text-xs">Ambil di <b>${esc(p.lokasi)}</b>, ${esc(p.jadwal)}${p.kontak ? ` · ${esc(p.kontak)}` : ''}</p>`;
+}
+
 function renderStats(stats) {
     return stats.map((s) => `
 <div class="rounded-2xl bg-white p-5"><p class="font-display text-3xl font-bold italic">${esc(s.value)}</p><p class="text-sm">${esc(s.label)}</p></div>`).join('');
@@ -47,13 +64,15 @@ function renderClaims(rows) {
         <p class="font-semibold">${esc(c.barang)}</p>
         <p class="text-xs">Ciri rahasia pelapor: ${esc(c.ciri_rahasia || '-')}</p>
     </td>
-    <td>${esc(c.pengklaim)}</td>
+    <td>${esc(c.pengklaim)}${c.no_hp ? `<p class="text-xs">HP: ${esc(c.no_hp)}</p>` : ''}</td>
     <td>${esc(c.bukti_teks)}
         <a href="${esc(c.bukti_url)}" target="_blank" rel="noopener" class="mt-1 block text-xs font-bold underline">Lihat foto bukti</a></td>
     <td class="whitespace-nowrap text-right">
         ${c.status === 'menunggu'
-            ? actionButton(c.setujui_url, 'btn-ok', 'Setujui') + rejectForm(c.tolak_url, c.barang)
-            : badge('disetujui', 'mb-2') + actionButton(c.kembalikan_url, 'btn-primary', 'Konfirmasi pengembalian')}
+            ? pickupForm(c.setujui_url, c.barang) + rejectForm(c.tolak_url, c.barang)
+            : badge('disetujui', 'mb-2') + pickupInfo(c.pengambilan)
+              + actionButton(c.kembalikan_url, 'btn-primary', 'Konfirmasi pengembalian')
+              + `<details class="text-left"><summary class="cursor-pointer text-xs font-bold underline">Ubah info pengambilan</summary>${pickupForm(c.pengambilan_url, c.barang, c.pengambilan, 'Simpan')}</details>`}
     </td>
 </tr>`).join('');
 }
@@ -81,7 +100,9 @@ export function initAdmin(root) {
         if (!form) return;
         e.preventDefault();
 
-        const body = form.hasAttribute('data-needs-reason') ? { alasan: form.alasan.value } : undefined;
+        let body;
+        if (form.hasAttribute('data-needs-reason')) body = { alasan: form.alasan.value };
+        if (form.hasAttribute('data-fields')) body = Object.fromEntries(new FormData(form));
         form.querySelectorAll('button, input').forEach((el) => { el.disabled = true; });
 
         try {

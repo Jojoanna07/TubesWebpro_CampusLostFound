@@ -20,7 +20,7 @@
         default => [['Katalog Barang', 'katalog'], ['Login', 'login'], ['Registrasi', 'register']],
     };
     // Jumlah notifikasi belum dibaca (badge di navbar; diperbarui JS tiap 60 detik).
-    $unread = $role === 'mahasiswa' ? auth()->user()->unreadNotifications()->count() : 0;
+    $unread = $role !== 'guest' ? auth()->user()->unreadNotifications()->count() : 0;
 @endphp
 <body class="flex min-h-screen flex-col antialiased">
     <header class="bg-navy text-white">
@@ -33,7 +33,7 @@
                 @foreach ($links as [$label, $route])
                     <a href="{{ route($route) }}" @class(['underline underline-offset-4' => request()->routeIs($route), 'hover:underline underline-offset-4'])>{{ $label }}</a>
                 @endforeach
-                @if ($role === 'mahasiswa')
+                @if ($role !== 'guest')
                     <a href="{{ route('notifikasi.index') }}" @class(['underline underline-offset-4' => request()->routeIs('notifikasi.index'), 'hover:underline underline-offset-4'])>Notifikasi<span data-notif-badge data-endpoint="{{ route('api.notifikasi.jumlah') }}">@if ($unread > 0)<span class="ml-1 inline-block min-w-5 rounded-full bg-red-600 px-1.5 text-center text-xs font-bold not-italic text-white">{{ $unread > 99 ? '99+' : $unread }}<span class="sr-only"> belum dibaca</span></span>@endif</span></a>
                 @endif
                 @if ($role !== 'guest')

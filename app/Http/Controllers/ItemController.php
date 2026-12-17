@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\User;
+use App\Notifications\StatusUpdated;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -60,7 +63,10 @@ class ItemController extends Controller
             $data['foto'] = $request->file('foto')->store('barang', 'public');
         }
 
-        $request->user()->items()->create($data + ['status' => Item::STATUS_MENUNGGU]);
+        $item = $request->user()->items()->create($data + ['status' => Item::STATUS_MENUNGGU]);
+
+        // Semua admin dapat notifikasi (masing-masing tersimpan untuk akun admin itu sendiri).
+        Notification::send(User::admins(), StatusUpdated::laporanBaru($item));
 
         return redirect()->route('status.index')
             ->with('status', 'Laporan terkirim dan menunggu verifikasi admin.');

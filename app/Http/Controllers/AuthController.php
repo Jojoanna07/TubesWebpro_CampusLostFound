@@ -38,6 +38,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'nim' => ['required_if:role,mahasiswa', 'nullable', 'string', 'max:20', 'unique:users,nim'],
+            'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in([User::ROLE_MAHASISWA, User::ROLE_ADMIN])],
@@ -47,10 +48,10 @@ class AuthController extends Controller
         if ($data['role'] === User::ROLE_ADMIN && ! config('campus.allow_admin_registration')) {
             return back()
                 ->withErrors(['role' => 'Pendaftaran akun admin dinonaktifkan. Hubungi pengelola sistem.'])
-                ->onlyInput('name', 'nim', 'email', 'role');
+                ->onlyInput('name', 'nim', 'no_hp', 'email', 'role');
         }
 
-        $user = new User(collect($data)->only(['name', 'nim', 'email', 'password'])->all());
+        $user = new User(collect($data)->only(['name', 'nim', 'no_hp', 'email', 'password'])->all());
         $user->role = $data['role'];
         $user->save();
 

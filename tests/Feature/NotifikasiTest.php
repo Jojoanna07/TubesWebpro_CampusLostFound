@@ -61,7 +61,7 @@ class NotifikasiTest extends TestCase
         $item = Item::factory()->ditemukan()->terverifikasi()->create(['nama' => 'Payung Biru']);
         $claim = Claim::factory()->for($item)->create();
 
-        $this->actingAs($this->admin())->post(route('admin.klaim.setujui', $claim));
+        $this->actingAs($this->admin())->post(route('admin.klaim.setujui', $claim), ['lokasi_pengambilan' => 'TULT lantai 6', 'jadwal_pengambilan' => 'Senin 10.00']);
 
         $n = $claim->pengklaim->notifications()->first();
         $this->assertNotNull($n);
@@ -88,7 +88,7 @@ class NotifikasiTest extends TestCase
         Claim::factory()->for($item)->create(['status' => Claim::STATUS_DISETUJUI]);
         $kedua = Claim::factory()->for($item)->create();
 
-        $this->actingAs($this->admin())->post(route('admin.klaim.setujui', $kedua));
+        $this->actingAs($this->admin())->post(route('admin.klaim.setujui', $kedua), ['lokasi_pengambilan' => 'TULT lantai 6', 'jadwal_pengambilan' => 'Senin 10.00']);
 
         $this->assertSame(0, $kedua->pengklaim->notifications()->count());
     }
@@ -186,7 +186,7 @@ class NotifikasiTest extends TestCase
             ->assertSee('data-csr="notifikasi"', false)
             ->assertSee(route('api.notifikasi.index'), false);
 
-        $this->actingAs($this->admin())->get('/notifikasi')->assertForbidden();
+        $this->actingAs($this->admin())->get('/notifikasi')->assertOk(); // admin juga punya notifikasi sendiri
     }
 
     public function test_halaman_notifikasi_butuh_login(): void
@@ -203,7 +203,65 @@ class NotifikasiTest extends TestCase
             ->assertSee('data-notif-badge', false)
             ->assertSee('belum dibaca');
 
-        $this->actingAs($this->admin())->get('/katalog')->assertOk()
-            ->assertDontSee('data-notif-badge', false);
+        $this->get('/logout');
+        auth()->logout();
+        $this->get('/katalog')->assertOk()->assertDontSee('data-notif-badge', false); // tamu tidak punya notifikasi
+    }
+
+    /* ---------- Notifikasi per user + serah terima ---------- */
+
+    public function test_laporan_baru_memberi_notifikasi_ke_admin_saja(): void
+    {
+        $admin = $this->admin();
+        $pelapor = User::factory()->create();
+        $lain = User::factory()->create();
+
+        $this->actingAs($pelapor)->post(route('laporan.store'), [
+            'jenis' => 'hilang', 'nama' => 'Dompet', 'kategori' => 'Barang Pribadi',
+            'tanggal' => now()->toDateString(), 'lokasi' => 'Kantin',
+        ]);
+
+        $this->assertSame(1, $admin->notifications()->count());
+        $this->assertSame(0, $pelapor->notifications()->count());
+        $this->assertSame(0, $lain->notifications()->count());
+    }
+
+    public function test_klaim_disetujui_menyimpan_info_pengambilan_dan_memberi_tahu_penemu(): void
+    {
+        $item = Item::factory()->ditemukan()->terverifikasi()->create();
+        $claim = Claim::factory()->for($item)->create();
+        $lain = User::factory()->create();
+
+        $this->actingAs($this->admin())->post(route('admin.klaim.setujui', $claim), [
+            'lokasi_pengambilan' => 'TULT lantai 6 ruang 6.04', 'jadwal_pengambilan' => 'Senin 10.00', 'kontak_pengambilan' => '0812',
+        ]);
+
+        $this->assertSame('TULT lantai 6 ruang 6.04', $claim->fresh()->lokasi_pengambilan);
+        $this->assertStringContainsString('TULT lantai 6 ruang 6.04', $claim->pengklaim->notifications()->first()->data['pesan']);
+        $this->assertSame(1, $item->pelapor->notifications()->count());
+        $this->assertSame(0, $lain->notifications()->count());
+
+        $this->actingAs($claim->pengklaim)->getJson(route('api.klaim.saya'))
+            ->assertJsonPath('data.0.pengambilan.lokasi', 'TULT lantai 6 ruang 6.04');
+    }
+
+    public function test_setujui_klaim_tanpa_lokasi_ditolak(): void
+    {
+        $claim = Claim::factory()->for(Item::factory()->ditemukan()->terverifikasi())->create();
+
+        $this->actingAs($this->admin())->post(route('admin.klaim.setujui', $claim))->assertSessionHasErrors('lokasi_pengambilan');
+        $this->assertSame('menunggu', $claim->fresh()->status);
+    }
+
+    public function test_admin_bisa_membuka_halaman_notifikasi_miliknya(): void
+    {
+        $admin = $this->admin();
+        $this->kirim($admin, 'Untuk admin');
+        $mhs = User::factory()->create();
+        $this->kirim($mhs, 'Untuk mahasiswa');
+
+        $this->actingAs($admin)->get(route('notifikasi.index'))->assertOk();
+        $this->actingAs($admin)->getJson(route('api.notifikasi.index'))
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.judul', 'Untuk admin');
     }
 }
