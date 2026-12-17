@@ -5,6 +5,7 @@ import { initKlaim } from './pages/klaim';
 import { initNotifikasi } from './pages/notifikasi';
 import { initStatus } from './pages/status';
 import { initNotifBadge } from './lib/notif';
+import { initForms, initSidebar } from './lib/forms';
 
 /*
  * Client-side rendering: setiap halaman yang datanya dirender di browser
@@ -23,3 +24,5 @@ document.querySelectorAll('[data-csr]').forEach((root) => {
 });
 
 initNotifBadge();
+initForms();
+initSidebar();

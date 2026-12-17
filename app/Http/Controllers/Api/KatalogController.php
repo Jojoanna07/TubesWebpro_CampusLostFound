@@ -25,10 +25,22 @@ class KatalogController extends Controller
         $items = Item::publik()
             ->filter($filters)
             ->latest('tanggal')->latest('id')
-            ->paginate(10)
+            ->paginate(9)
             ->withQueryString();
 
+        // Jumlah per jenis (untuk chip "Semua / Ditemukan / Hilang"), memakai filter lain kecuali jenis.
+        $tanpaJenis = collect($filters)->except(['status', 'page'])->all();
+        $perJenis = Item::publik()->filter($tanpaJenis)
+            ->selectRaw('jenis, count(*) as jumlah')->groupBy('jenis')->pluck('jumlah', 'jenis');
+
         return ItemResource::collection($items)
-            ->additional(['meta' => ['total_publik' => Item::publik()->count()]]);
+            ->additional(['meta' => [
+                'total_publik' => Item::publik()->count(),
+                'jumlah' => [
+                    'semua' => (int) $perJenis->sum(),
+                    'ditemukan' => (int) ($perJenis['ditemukan'] ?? 0),
+                    'hilang' => (int) ($perJenis['hilang'] ?? 0),
+                ],
+            ]]);
     }
 }

@@ -12,20 +12,46 @@ export function esc(value) {
         .replaceAll("'", '&#039;');
 }
 
+/** Ikon garis; daftar path dari App\Support\Icon (window.__ICONS di layouts/base). */
+export function icon(name, cls = 'h-5 w-5') {
+    const paths = window.__ICONS?.[name] ?? window.__ICONS?.box ?? '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${paths}</svg>`;
+}
+
 /** Sama dengan resources/views/components/badge.blade.php */
 const BADGES = {
-    ditemukan: ['Barang Ditemukan', 'bg-green-100 text-green-800'],
-    hilang: ['Barang Hilang', 'bg-amber-100 text-amber-800'],
-    menunggu: ['Menunggu', 'bg-yellow-100 text-yellow-800'],
-    terverifikasi: ['Terverifikasi', 'bg-green-100 text-green-800'],
-    disetujui: ['Disetujui', 'bg-green-100 text-green-800'],
-    ditolak: ['Ditolak', 'bg-red-100 text-red-800'],
-    dikembalikan: ['Dikembalikan', 'bg-blue-100 text-blue-800'],
+    ditemukan: ['Ditemukan', 'bg-mint text-primary'],
+    hilang: ['Hilang', 'bg-warning-soft text-warning'],
+    menunggu: ['Menunggu verifikasi', 'bg-warning-soft text-warning'],
+    terverifikasi: ['Tampil di katalog', 'bg-mint text-primary'],
+    peninjauan: ['Dalam peninjauan', 'bg-warning-soft text-warning'],
+    disetujui: ['Siap diambil', 'bg-primary text-white'],
+    ditolak: ['Ditolak', 'bg-error-soft text-error'],
+    dikembalikan: ['Selesai', 'bg-mint text-primary'],
 };
 
 export function badge(type, extraClass = '') {
-    const [text, cls] = BADGES[type] ?? [type, 'bg-neutral-100 text-neutral-700'];
-    return `<span class="inline-block rounded-full px-3 py-0.5 text-xs font-bold ${cls} ${extraClass}">${esc(text)}</span>`;
+    const [text, cls] = BADGES[type] ?? [type, 'bg-canvas text-muted'];
+    return `<span class="pill ${cls} ${extraClass}">${esc(text)}</span>`;
+}
+
+/** Kartu barang. Sama dengan resources/views/components/item-card.blade.php */
+export function itemCard(item) {
+    const visual = item.foto_url
+        ? `<img src="${esc(item.foto_url)}" alt="" class="h-full w-full object-cover" loading="lazy">`
+        : icon(item.ikon, 'h-14 w-14 text-primary');
+    const jenis = item.jenis === 'hilang'
+        ? '<span class="pill absolute top-2.5 left-2.5 bg-white text-warning">Hilang</span>'
+        : '<span class="pill absolute top-2.5 left-2.5 bg-white text-primary">Ditemukan</span>';
+    return `
+<article class="card flex flex-col p-4 sm:p-5">
+    <div class="relative flex h-36 items-center justify-center overflow-hidden rounded-input bg-linear-to-br ${esc(item.tone)}">${visual}${jenis}</div>
+    <h3 class="mt-4 text-lg font-extrabold">${esc(item.nama)}</h3>
+    <p class="mt-2 text-xs text-muted">${esc(item.kategori)}</p>
+    <p class="mt-3 text-xs text-muted">${esc(item.lokasi)}</p>
+    <p class="mt-1 text-xs text-muted">${esc(item.tanggal_pendek)}${item.status === 'dikembalikan' ? ' · <span class="font-bold text-primary">Sudah kembali ke pemilik</span>' : ''}</p>
+    <a href="${esc(item.url)}" class="btn-secondary mt-4">Lihat detail ${icon('arrow-right', 'h-4 w-4')}</a>
+</article>`;
 }
 
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
@@ -35,17 +61,22 @@ const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.conte
  * jadi user tetap dikenali dari login biasa. Melempar Error berisi pesan server.
  */
 export async function api(url, { method = 'GET', body } = {}) {
-    const res = await fetch(url, {
-        method,
-        credentials: 'same-origin',
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            ...(method !== 'GET' ? { 'X-CSRF-TOKEN': csrfToken() } : {}),
-            ...(body ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    try {
+        res = await fetch(url, {
+            method,
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                ...(method !== 'GET' ? { 'X-CSRF-TOKEN': csrfToken() } : {}),
+                ...(body ? { 'Content-Type': 'application/json' } : {}),
+            },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+    } catch {
+        throw new Error('Gagal terhubung. Periksa koneksi internet lalu coba lagi.');
+    }
 
     if (res.status === 401 || res.status === 419) {
         // Session habis: kembali ke halaman login.
@@ -63,12 +94,28 @@ export async function api(url, { method = 'GET', body } = {}) {
 
 export function loading(el, text = 'Memuat data…') {
     el.setAttribute('aria-busy', 'true');
-    el.innerHTML = `<p class="py-10 text-center text-sm text-neutral-500">${esc(text)}</p>`;
+    el.innerHTML = `<p class="py-10 text-center text-sm text-muted">${esc(text)}</p>`;
 }
 
-export function errorBox(el, message) {
+export function errorBox(el, message, retry = null) {
     el.removeAttribute('aria-busy');
-    el.innerHTML = `<div class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">${esc(message)}</div>`;
+    el.innerHTML = `
+<div class="rounded-card border border-error/30 bg-error-soft p-5 text-sm text-error" role="alert">
+    <p class="font-bold">Data gagal dimuat</p>
+    <p class="mt-1">${esc(message)}</p>
+    ${retry ? '<button type="button" class="btn-primary btn-sm mt-3" data-retry>Coba lagi</button>' : ''}
+</div>`;
+    if (retry) el.querySelector('[data-retry]').addEventListener('click', retry);
+}
+
+/** Kotak "belum ada data" yang ramah, dengan aksi opsional. */
+export function emptyState(title, text, action = '') {
+    return `
+<div class="rounded-card border border-dashed border-line bg-white px-6 py-10 text-center">
+    <p class="font-extrabold">${esc(title)}</p>
+    <p class="mx-auto mt-2 max-w-sm text-sm text-muted">${esc(text)}</p>
+    ${action ? `<div class="mt-4">${action}</div>` : ''}
+</div>`;
 }
 
 /** Pesan sukses / gagal di atas konten (sama seperti flash message Blade). */
@@ -76,6 +123,7 @@ export function flash(message, ok = true) {
     const box = document.querySelector('[data-flash]');
     if (!box) return;
     box.innerHTML = ok
-        ? `<div class="mx-auto mb-6 max-w-3xl rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800" role="status">${esc(message)}</div>`
-        : `<div class="mx-auto mb-6 max-w-3xl rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">${esc(message)}</div>`;
+        ? `<div class="mb-6 rounded-input border border-primary/30 bg-mint px-4 py-3 text-sm font-semibold text-primary" role="status">${esc(message)}</div>`
+        : `<div class="mb-6 rounded-input border border-error/30 bg-error-soft px-4 py-3 text-sm font-semibold text-error" role="alert">${esc(message)}</div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }

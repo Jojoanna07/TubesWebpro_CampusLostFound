@@ -4,30 +4,73 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../../app/**/*.php';
 
+/*
+ * Design system "Campus Lost & Found" (Figma: 02 Design System).
+ * Mulish · grid 8 px · navigasi 264 px · konten 1096 px.
+ * Sudut: input 10 px, kartu 16 px, status 99 px.
+ */
 @theme {
     --font-sans: 'Mulish', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Playfair Display', Georgia, serif;
 
-    --color-navy: #1b3a5c;      /* header */
-    --color-navy-soft: #2f5578; /* strip & footer */
-    --color-ink: #1b3a5c;       /* heading text */
-    --color-canvas: #d6d6d6;    /* page background */
-    --color-brand: #0b5ed7;     /* primary button */
-    --color-brand-dark: #0949a8;
-    --color-field: #f3f3f3;     /* input background */
+    --color-navy: #142f43;
+    --color-primary: #08796f;
+    --color-primary-dark: #06635b;
+    --color-mint: #e1f5ef;
+    --color-mint-strong: #9ee9d6;
+    --color-ink: #172e3f;
+    --color-muted: #506578;
+    --color-line: #cfdde4;
+    --color-surface: #ffffff;
+    --color-canvas: #f2f6f9;
+    --color-error: #ab343e;
+    --color-error-soft: #fbecee;
+    --color-warning: #92520b;
+    --color-warning-soft: #fdf0de;
+
+    --radius-input: 10px;
+    --radius-card: 16px;
 }
 
 @layer base {
-    body { @apply font-sans text-ink bg-canvas; }
-    h1, h2, h3 { @apply font-display font-bold italic; }
+    body { @apply bg-canvas font-sans text-ink antialiased; }
+    h1, h2, h3 { @apply font-extrabold tracking-tight text-ink; }
+    [x-cloak], [hidden] { display: none !important; }
 }
 
 @layer components {
-    .btn-primary { @apply inline-flex items-center justify-center rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
-    .btn-muted { @apply inline-flex items-center justify-center rounded-lg bg-neutral-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-600; }
-    .btn-danger { @apply inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700; }
-    .btn-ok { @apply inline-flex items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700; }
-    .input { @apply w-full rounded-lg border border-transparent bg-field px-4 py-3 text-sm text-ink placeholder:text-neutral-400 focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/30; }
-    .panel { @apply rounded-3xl bg-white p-6 sm:p-8 shadow-sm; }
+    /* Tombol: primary / secondary / navy / disabled */
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line; }
+    .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line bg-primary text-white hover:bg-navy active:bg-ink; }
+    .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line border border-line bg-white text-ink hover:border-primary hover:text-primary; }
+    .btn-navy { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line bg-navy text-white hover:bg-ink; }
+    .btn-mint { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line bg-mint-strong text-navy hover:bg-mint; }
+    .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line bg-error px-4 py-2 text-white hover:brightness-90; }
+    .btn-ok { @apply inline-flex items-center justify-center gap-2 rounded-input px-5 py-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:border-line bg-primary px-4 py-2 text-white hover:bg-navy; }
+    .btn-sm { @apply px-3 py-2 text-xs; }
+
+    /* Input: default / focus / filled / error */
+    .input { @apply w-full rounded-input border border-line bg-white px-4 py-3 text-sm text-ink placeholder:text-muted/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20; }
+    .select { @apply appearance-none pr-10; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23506578' stroke-width='2'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 14px center / 18px; }
+    .input-error { @apply border-error text-error focus:border-error focus:ring-error/20; }
+    .label { @apply mb-2 block text-sm font-semibold text-ink; }
+    .field-error { @apply mt-2 text-sm text-error; }
+    .hint { @apply mt-2 text-xs text-muted; }
+
+    .card { @apply rounded-card border border-line/70 bg-white p-5 shadow-[0_1px_2px_rgba(20,47,67,.04)] sm:p-6; }
+    .panel { @apply rounded-card border border-line/70 bg-white p-5 shadow-[0_1px_2px_rgba(20,47,67,.04)] sm:p-6; }
+    .eyebrow { @apply text-xs font-extrabold uppercase tracking-wide text-primary; }
+    .page-title { @apply mt-1 text-2xl sm:text-3xl; }
+    .page-sub { @apply mt-2 text-sm text-muted; }
+
+    .chip { @apply inline-flex items-center gap-1 rounded-lg bg-canvas px-3 py-1.5 text-xs font-bold text-muted transition hover:text-ink; }
+    .chip-active { @apply bg-mint text-primary; }
+
+    .pill { @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-bold; }
+
+    .nav-link { @apply flex items-center gap-3 rounded-input px-4 py-3 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white; }
+    .nav-link-active { @apply bg-primary text-white shadow-sm; }
+
+    .table-head { @apply bg-canvas text-left text-xs font-bold uppercase tracking-wide text-muted; }
 }

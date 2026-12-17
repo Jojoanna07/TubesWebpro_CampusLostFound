@@ -210,7 +210,9 @@ class CampusLostFoundTest extends TestCase
     {
         return [
             'item_id' => $item->id,
+            'nama_pemilik' => 'Budi',
             'bukti_teks' => 'Ada stiker bintang di dalam',
+            'kontak' => '081234567890',
             'bukti_foto' => UploadedFile::fake()->image('bukti.jpg'),
         ];
     }
@@ -252,7 +254,41 @@ class CampusLostFoundTest extends TestCase
     {
         $item = Item::factory()->ditemukan()->terverifikasi()->create();
         $this->actingAs($this->mahasiswa())->post('/klaim', ['item_id' => $item->id])
-            ->assertSessionHasErrors(['bukti_teks', 'bukti_foto']);
+            ->assertSessionHasErrors(['nama_pemilik', 'bukti_teks', 'kontak']);
+    }
+
+    public function test_klaim_tanpa_foto_tetap_bisa(): void
+    {
+        $item = Item::factory()->ditemukan()->terverifikasi()->create();
+        $payload = $this->klaimPayload($item);
+        unset($payload['bukti_foto']);
+
+        $this->actingAs($this->mahasiswa())->post('/klaim', $payload)->assertRedirect(route('klaim.index'));
+        $this->assertNull(Claim::first()->bukti_foto);
+        $this->assertSame('081234567890', Claim::first()->kontak);
+    }
+
+    public function test_halaman_utama_tampil_untuk_semua_peran(): void
+    {
+        $item = Item::factory()->ditemukan()->terverifikasi()->create();
+        $m = $this->mahasiswa();
+
+        foreach (['/katalog', "/katalog/{$item->id}", '/login', '/registrasi', '/panduan'] as $url) {
+            $this->get($url)->assertOk();
+        }
+        foreach (['/dashboard', '/laporan', '/status-laporan', '/klaim', "/klaim/ajukan/{$item->id}", '/notifikasi', '/akun', '/panduan', '/katalog'] as $url) {
+            $this->actingAs($m)->get($url)->assertOk();
+        }
+        foreach (['/admin', '/notifikasi', '/akun', '/katalog'] as $url) {
+            $this->actingAs($this->admin())->get($url)->assertOk();
+        }
+    }
+
+    public function test_akun_bisa_mengubah_nomor_hp(): void
+    {
+        $m = $this->mahasiswa();
+        $this->actingAs($m)->put('/akun', ['name' => 'Nama Baru', 'no_hp' => '0812 3456 7890'])->assertSessionHas('status');
+        $this->assertSame('0812 3456 7890', $m->fresh()->no_hp);
     }
 
     /* ---------- Admin ---------- */

@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Api;
+use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClaimController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,12 +25,19 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+Route::view('/panduan', 'panduan')->name('panduan');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/akun', [AkunController::class, 'edit'])->name('akun.edit');
+    Route::put('/akun', [AkunController::class, 'update'])->name('akun.update');
+});
+
 // Notifikasi: mahasiswa DAN admin, masing-masing hanya melihat notifikasi miliknya sendiri.
 Route::view('/notifikasi', 'notifikasi.index')->middleware('auth')->name('notifikasi.index');
 
 /* ---------- Area mahasiswa ---------- */
 Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::view('/laporan', 'items.create')->name('laporan.create');
     Route::post('/laporan', [ItemController::class, 'store'])->name('laporan.store');

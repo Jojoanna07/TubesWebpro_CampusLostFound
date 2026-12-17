@@ -1,23 +1,36 @@
-@extends('layouts.app')
+@extends('layouts.auth')
 @section('title', 'Registrasi')
 @section('content')
-<x-page-title title="Registrasi Akun" subtitle="Buat akun untuk menggunakan sistem" />
-<form method="POST" action="{{ route('register.post') }}" class="panel mx-auto max-w-lg space-y-4">
+<p class="eyebrow">Mulai dari sini</p>
+<h2 class="mt-3 text-3xl">Buat akun kampusmu</h2>
+<p class="mt-4 text-sm text-muted">Bersama, kita bantu barang kembali ke pemiliknya.</p>
+
+<form method="POST" action="{{ route('register.post') }}" class="mt-6 space-y-5" data-validate novalidate>
     @csrf
-    <h2 class="text-lg">Formulir registrasi</h2>
-    <x-field label="Nama Lengkap" name="name" placeholder="Masukkan nama lengkap" />
-    <x-field label="NIM" name="nim" placeholder="Masukkan NIM" />
-    <x-field label="No. HP / WhatsApp (opsional)" name="no_hp" type="tel" placeholder="08xxxxxxxxxx" :required="false" />
-    <x-field label="Email" name="email" type="email" placeholder="Masukkan email" />
-    <x-field label="Password" name="password" type="password" placeholder="Masukkan password" />
-    <x-field label="Konfirmasi Password" name="password_confirmation" type="password" placeholder="Masukkan ulang password" />
-    {{-- Akun admin dibuat lewat seeder. Pilihan role hanya muncul kalau ALLOW_ADMIN_REGISTRATION=true (demo lokal). --}}
+    <x-field label="Nama lengkap" name="name" placeholder="Masukkan nama lengkap" autocomplete="name" />
+
+    {{-- Akun admin dibuat lewat seeder. Pilihan "Admin" hanya muncul kalau ALLOW_ADMIN_REGISTRATION=true (demo lokal). --}}
     @if (config('campus.allow_admin_registration'))
-        <x-select label="Role Akun" name="role" placeholder="Pilih role" :options="['mahasiswa' => 'Mahasiswa', 'admin' => 'Admin']" />
+        <x-select label="Peran akun" name="role" placeholder="Pilih peran akun" :options="['mahasiswa' => 'Mahasiswa', 'admin' => 'Admin']" required />
     @else
-        <input type="hidden" name="role" value="mahasiswa">
+        <div>
+            <label for="role_view" class="label">Peran akun</label>
+            <input id="role_view" class="input bg-canvas text-muted" value="Mahasiswa" readonly>
+            <input type="hidden" name="role" value="mahasiswa">
+            <p class="hint">Akun admin dibuat oleh pengelola sistem.</p>
+        </div>
     @endif
-    <button class="btn-primary w-full">Daftar</button>
-    <p class="text-center text-sm">Sudah memiliki akun? <a href="{{ route('login') }}" class="font-bold underline">Login sekarang</a></p>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+        <x-field label="NIM / ID staf" name="nim" placeholder="Masukkan NIM" />
+        <x-field label="Email kampus" name="email" type="email" placeholder="nama@kampus.ac.id" autocomplete="email" />
+        <x-field label="Password" name="password" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="new-password" />
+        <x-field label="Konfirmasi password" name="password_confirmation" type="password" placeholder="Ulangi password" data-match="password" autocomplete="new-password" />
+    </div>
+    <x-field label="No. HP / WhatsApp" name="no_hp" type="tel" placeholder="08xxxxxxxxxx" :required="false" optional
+             hint="Dipakai admin untuk menghubungimu saat barang siap diambil." />
+
+    <button class="btn-primary w-full" data-loading-text="Membuat akun…">Buat akun</button>
+    <p class="text-sm text-primary">Sudah punya akun? <a href="{{ route('login') }}" class="font-bold hover:underline">Masuk sekarang</a></p>
 </form>
 @endsection

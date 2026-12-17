@@ -19,7 +19,10 @@ class ItemController extends Controller
      */
     public function index(): View
     {
-        return view('items.index', ['kategori' => Item::KATEGORI]);
+        return view('items.index', [
+            'kategori' => Item::KATEGORI,
+            'lokasi' => Item::publik()->distinct()->orderBy('lokasi')->pluck('lokasi'),
+        ]);
     }
 
     public function show(Request $request, Item $item): View
@@ -54,10 +57,15 @@ class ItemController extends Controller
             'kategori' => ['required', Rule::in(Item::KATEGORI)],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
             'lokasi' => ['required', 'string', 'max:150'],
+            'posisi_barang' => ['nullable', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'ciri_rahasia' => ['nullable', 'string', 'max:500'],
         ]);
+
+        if ($data['jenis'] !== Item::JENIS_DITEMUKAN) {
+            $data['posisi_barang'] = null;
+        }
 
         if ($request->hasFile('foto')) {
             $data['foto'] = $request->file('foto')->store('barang', 'public');

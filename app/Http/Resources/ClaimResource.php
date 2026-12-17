@@ -18,7 +18,11 @@ class ClaimResource extends JsonResource
             'id' => $this->id,
             'barang' => $this->item->nama,
             'barang_url' => route('katalog.show', $this->item),
+            'barang_ikon' => $this->item->ikon,
+            'barang_tone' => $this->item->tone,
+            'barang_lokasi' => $this->item->lokasi,
             'tanggal_label' => $this->tanggal_label,
+            'tanggal_pendek' => $this->created_at?->translatedFormat('j M Y'),
             // "dikembalikan" kalau barang sudah diserahkan, selain itu status klaim.
             'status' => $this->dikembalikan_at ? 'dikembalikan' : $this->status,
             'alasan_penolakan' => $this->alasan_penolakan,

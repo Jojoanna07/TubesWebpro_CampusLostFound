@@ -1,38 +1,38 @@
 @extends('layouts.app')
 @section('title', 'Katalog Barang')
 @section('content')
-<x-page-title title="Katalog Dan Pencarian" subtitle="Cari barang yang hilang atau ditemukan di lingkungan kampus" />
+<x-page-title eyebrow="Katalog barang" title="Mungkin, barangmu ada di sini."
+              subtitle="Cari laporan barang hilang dan ditemukan yang sudah terverifikasi." />
 
 {{-- Client-side rendering: daftar barang diambil dari /api/katalog oleh resources/js/pages/katalog.js --}}
 <div data-csr="katalog" data-endpoint="{{ route('api.katalog') }}">
-    <form method="GET" action="{{ route('katalog') }}" class="panel mb-6" data-katalog-form role="search">
-        <h2 class="mb-4 text-xl">Cari Barang</h2>
-        <div class="space-y-4">
-            <x-field label="Nama Barang" name="nama" placeholder="contoh: Dompet hitam" :required="false" value="{{ request('nama') }}" />
-            <div class="grid gap-4 md:grid-cols-3">
-                <x-select label="Kategori Barang" name="kategori" placeholder="Pilih Kategori" :options="$kategori" />
-                <x-field label="Lokasi Kejadian" name="lokasi" placeholder="contoh : perpustakaan kampus" :required="false" value="{{ request('lokasi') }}" />
-                <x-select label="Status Barang" name="status" placeholder="Destinasi Umum untuk katalog"
-                    :options="['hilang' => 'Barang Hilang', 'ditemukan' => 'Barang Ditemukan']" />
-            </div>
-            <div class="flex flex-wrap gap-3">
-                <button class="btn-primary w-full sm:w-64">Cari Barang</button>
-                <a href="{{ route('katalog') }}" class="btn-muted w-full sm:w-64" data-katalog-reset>Reset Filter</a>
-            </div>
+    <form method="GET" action="{{ route('katalog') }}" class="card mb-6" data-katalog-form role="search">
+        <div class="grid gap-4 md:grid-cols-[1.6fr_1fr_1fr_auto] md:items-end">
+            <x-field label="Nama barang" name="nama" placeholder="Cari nama atau ciri barang…" :required="false" value="{{ request('nama') }}" />
+            <x-select label="Kategori" name="kategori" placeholder="Semua kategori" :options="$kategori" />
+            <x-select label="Lokasi" name="lokasi" placeholder="Semua lokasi" :options="$lokasi->all()" />
+            <button class="btn-primary md:min-w-48">Cari barang</button>
         </div>
+        {{-- Jenis dipilih lewat chip di bawah --}}
+        <input type="hidden" name="status" value="{{ request('status') }}" data-katalog-jenis>
     </form>
 
-    <section class="panel">
-        <div class="mb-3 flex items-baseline justify-between">
-            <h2 class="text-xl">Daftar Barang</h2>
-            <span class="text-xs text-neutral-500" data-katalog-count aria-live="polite"></span>
-        </div>
-        <p class="mb-5 border-l-4 border-navy bg-blue-100 px-4 py-3 text-sm font-semibold">Katalog menampilkan laporan yang sudah terverifikasi atau sudah dikembalikan</p>
+    <div class="mb-6 flex flex-wrap items-center gap-2" data-katalog-chips>
+        <button type="button" class="chip" data-jenis="">Semua barang <span data-n="semua"></span></button>
+        <button type="button" class="chip" data-jenis="ditemukan">Ditemukan <span data-n="ditemukan"></span></button>
+        <button type="button" class="chip" data-jenis="hilang">Hilang <span data-n="hilang"></span></button>
+        <span class="ml-2 text-xs text-muted" data-katalog-count aria-live="polite"></span>
+    </div>
 
-        <div data-katalog-list>
-            <noscript><p class="py-10 text-center text-sm">Aktifkan JavaScript untuk melihat katalog.</p></noscript>
-        </div>
-        <nav class="mt-6" data-katalog-pager aria-label="Halaman katalog"></nav>
-    </section>
+    <div data-katalog-list>
+        <noscript>
+            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (\App\Models\Item::publik()->latest('tanggal')->limit(9)->get() as $item)
+                    <x-item-card :item="$item" />
+                @endforeach
+            </div>
+        </noscript>
+    </div>
+    <nav class="mt-8" data-katalog-pager aria-label="Halaman katalog"></nav>
 </div>
 @endsection

@@ -1,32 +1,24 @@
 @extends('layouts.app')
-@section('title', 'Dashboard Admin')
+@section('title', 'Dashboard')
 @section('content')
-<x-page-title title="Dashboard Admin" subtitle="Verifikasi laporan, periksa klaim, dan konfirmasi pengembalian" />
+<x-page-title eyebrow="Dashboard admin" :title="'Halo, '.\Illuminate\Support\Str::words(auth()->user()->name, 1, '').'.'"
+              subtitle="Verifikasi laporan, periksa klaim, dan atur serah terima barang." />
 
 {{-- Client-side rendering: isi diambil dari /api/admin/dashboard, aksi dikirim lewat fetch (resources/js/pages/admin.js) --}}
 <div data-csr="admin" data-endpoint="{{ route('api.admin.dashboard') }}">
-    <noscript><p class="panel mx-auto mb-6 max-w-5xl text-center text-sm">Aktifkan JavaScript untuk memakai dashboard admin.</p></noscript>
+    <noscript><p class="card mb-6 text-center text-sm">Aktifkan JavaScript untuk memakai dashboard admin.</p></noscript>
 
-    <div class="mx-auto mb-6 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4" data-admin-stats aria-live="polite"></div>
+    <div class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-admin-stats aria-live="polite"></div>
 
-    <section id="laporan" class="panel mx-auto mb-6 max-w-5xl">
-        <h2 class="mb-4 text-lg">Laporan menunggu verifikasi</h2>
-        <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-            <thead><tr class="border-b border-neutral-300 font-display italic"><th class="py-2">Barang</th><th>Jenis</th><th>Pelapor</th><th>Ciri rahasia</th><th class="text-right">Aksi</th></tr></thead>
-            <tbody data-admin-pending></tbody>
-        </table>
-        </div>
+    <section id="laporan" class="mb-8 scroll-mt-24">
+        <h2 class="mb-4 text-xl">Laporan menunggu verifikasi</h2>
+        <div class="grid gap-4 lg:grid-cols-2" data-admin-pending></div>
     </section>
 
-    <section id="klaim" class="panel mx-auto max-w-5xl">
-        <h2 class="mb-4 text-lg">Klaim menunggu pemeriksaan</h2>
-        <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-            <thead><tr class="border-b border-neutral-300 font-display italic"><th class="py-2">Barang</th><th>Pengklaim</th><th>Bukti klaim</th><th class="text-right">Aksi</th></tr></thead>
-            <tbody data-admin-claims></tbody>
-        </table>
-        </div>
+    <section id="klaim" class="scroll-mt-24">
+        <h2 class="mb-1 text-xl">Klaim &amp; serah terima</h2>
+        <p class="mb-4 text-sm text-muted">Saat menyetujui klaim, isi lokasi dan jadwal pengambilan. Pengklaim dan penemu langsung mendapat notifikasi.</p>
+        <div class="grid gap-4 lg:grid-cols-2" data-admin-claims></div>
     </section>
 </div>
 @endsection

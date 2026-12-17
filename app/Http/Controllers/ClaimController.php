@@ -32,8 +32,10 @@ class ClaimController extends Controller
     {
         $data = $request->validate([
             'item_id' => ['required', 'integer', 'exists:items,id'],
+            'nama_pemilik' => ['required', 'string', 'max:100'],
             'bukti_teks' => ['required', 'string', 'max:1000'],
-            'bukti_foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'kontak' => ['required', 'string', 'max:100'],
+            'bukti_foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $item = Item::findOrFail($data['item_id']);
@@ -43,11 +45,13 @@ class ClaimController extends Controller
         }
 
         // Bukti kepemilikan disimpan di disk privat (bukan /storage publik).
-        $path = $request->file('bukti_foto')->store('bukti-klaim', 'local');
+        $path = $request->file('bukti_foto')?->store('bukti-klaim', 'local');
 
         $claim = $item->claims()->create([
             'user_id' => $request->user()->id,
+            'nama_pemilik' => $data['nama_pemilik'],
             'bukti_teks' => $data['bukti_teks'],
+            'kontak' => $data['kontak'],
             'bukti_foto' => $path,
             'status' => Claim::STATUS_MENUNGGU,
         ]);
@@ -55,7 +59,7 @@ class ClaimController extends Controller
         Notification::send(User::admins(), StatusUpdated::klaimBaru($claim->load('item', 'pengklaim')));
 
         return redirect()->route('klaim.index')
-            ->with('status', 'Klaim terkirim dan menunggu pemeriksaan admin.');
+            ->with('status', 'Klaim berhasil diajukan dan sedang ditinjau admin.');
     }
 
     /** Alasan klaim tidak boleh diajukan, atau null jika boleh. */
