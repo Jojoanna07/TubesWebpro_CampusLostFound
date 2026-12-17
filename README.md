@@ -53,6 +53,10 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
   pengklaim dan penemu mendapat notifikasi. Penjelasan alur lengkap ada di halaman `/panduan`.
 - Halaman baru: Dashboard mahasiswa, Akun Saya (`/akun`), Panduan (`/panduan`).
 - Opsional di `.env`: `CAMPUS_KONTAK_ADMIN="Ruang ... · WA 08..."` untuk ditampilkan di halaman Panduan.
+- Foto ilustrasi: barang tanpa foto (atau yang file fotonya hilang setelah redeploy) memakai foto dari Pexels
+  sesuai jenis barangnya (`app/Support/Foto.php`), dengan label "Foto ilustrasi".
+- Turunkan dari katalog: admin bisa menurunkan barang yang sudah tampil (wajib alasan) dari halaman detail
+  atau dashboard admin, lalu menampilkannya lagi. Pelapor mendapat notifikasi; klaim yang menunggu otomatis ditolak.
 
 ## Fitur
 
@@ -64,11 +68,12 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
 | Laporan barang | mahasiswa | Hilang/ditemukan, foto opsional, ciri rahasia; status awal `menunggu` |
 | Status Laporan | mahasiswa | Laporan milik sendiri + alasan penolakan |
 | Klaim barang | mahasiswa | Hanya barang *ditemukan* yang terverifikasi, bukan milik sendiri, tidak ganda; wajib bukti teks + foto |
-| Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat) |
+| Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat), turunkan/tampilkan lagi barang di katalog |
 
 Alur status:
 
-- Laporan: `menunggu` → `terverifikasi` (tampil di katalog) atau `ditolak` (+ alasan) → `dikembalikan`
+- Laporan: `menunggu` → `terverifikasi` (tampil di katalog) atau `ditolak` (+ alasan) → `dikembalikan`.
+  Admin bisa mengubah `terverifikasi`/`dikembalikan` menjadi `diturunkan` (+ alasan) dan mengembalikannya lagi.
 - Klaim: `menunggu` → `disetujui` atau `ditolak`. Saat pengembalian dikonfirmasi, barang menjadi
   `dikembalikan` dan klaim lain yang masih menunggu otomatis ditolak.
 
