@@ -1,4 +1,4 @@
-import { api, badge, emptyState, errorBox, esc, icon, loading } from '../lib/ui';
+import { api, badge, emptyState, errorBox, esc, icon, loading, itemVisual } from '../lib/ui';
 
 /* Klaim Saya: daftar klaim milik user dari GET /api/klaim-saya. */
 
@@ -22,7 +22,7 @@ function row(c) {
     return `
 <article class="card">
     <div class="flex flex-wrap items-start gap-4">
-        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-input bg-linear-to-br ${esc(c.barang_tone)}">${icon(c.barang_ikon, 'h-8 w-8 text-primary')}</div>
+        <div class="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-input bg-linear-to-br ${esc(c.barang_tone)}">${itemVisual({ ikon: c.barang_ikon, gambar_url: c.barang_gambar, nama: c.barang, gambar_ilustrasi: true }, 'h-8 w-8', false)}</div>
         <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <a href="${esc(c.barang_url)}" class="text-lg font-extrabold hover:text-primary">${esc(c.barang)}</a>

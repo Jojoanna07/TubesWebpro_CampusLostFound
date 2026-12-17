@@ -46,6 +46,10 @@ class ItemController extends Controller
                 && $user->id !== $item->user_id
                 && ! $sudahMengklaim,
             'sudahMengklaim' => $sudahMengklaim,
+            // Untuk panel admin: barang yang sudah dijanjikan ke pengklaim tidak bisa langsung diturunkan.
+            'menungguDiambil' => $user?->isAdmin() && $item->claims()
+                ->where('status', 'disetujui')->whereNull('dikembalikan_at')->exists(),
+            'klaimMenunggu' => $user?->isAdmin() ? $item->claims()->where('status', 'menunggu')->count() : 0,
         ]);
     }
 

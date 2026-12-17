@@ -20,6 +20,7 @@ class ClaimResource extends JsonResource
             'barang_url' => route('katalog.show', $this->item),
             'barang_ikon' => $this->item->ikon,
             'barang_tone' => $this->item->tone,
+            'barang_gambar' => $this->item->gambar_url,
             'barang_lokasi' => $this->item->lokasi,
             'tanggal_label' => $this->tanggal_label,
             'tanggal_pendek' => $this->created_at?->translatedFormat('j M Y'),

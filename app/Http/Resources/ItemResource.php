@@ -28,6 +28,8 @@ class ItemResource extends JsonResource
             'tone' => $this->tone,
             'deskripsi' => $this->deskripsi,
             'foto_url' => $this->foto_url,
+            'gambar_url' => $this->gambar_url,
+            'gambar_ilustrasi' => $this->gambar_ilustrasi,
             'status' => $this->status,
             'alasan_penolakan' => $this->alasan_penolakan,
             'url' => route('katalog.show', $this->resource),

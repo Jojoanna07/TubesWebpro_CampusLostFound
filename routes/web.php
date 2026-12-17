@@ -54,6 +54,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/laporan/{item}/verifikasi', [Admin\ItemVerificationController::class, 'verify'])->name('laporan.verifikasi');
     Route::post('/laporan/{item}/tolak', [Admin\ItemVerificationController::class, 'reject'])->name('laporan.tolak');
+    Route::post('/laporan/{item}/turunkan', [Admin\ItemVerificationController::class, 'takedown'])->name('laporan.turunkan');
+    Route::post('/laporan/{item}/tampilkan', [Admin\ItemVerificationController::class, 'republish'])->name('laporan.tampilkan');
 
     Route::post('/klaim/{claim}/setujui', [Admin\ClaimReviewController::class, 'approve'])->name('klaim.setujui');
     Route::post('/klaim/{claim}/tolak', [Admin\ClaimReviewController::class, 'reject'])->name('klaim.tolak');

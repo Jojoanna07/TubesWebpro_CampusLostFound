@@ -65,6 +65,26 @@ class StatusUpdated extends Notification
         );
     }
 
+    public static function laporanDiturunkan(Item $item, string $alasan): self
+    {
+        return new self(
+            'Laporan diturunkan dari katalog',
+            "Laporan \"{$item->nama}\" diturunkan admin dan tidak tampil lagi di katalog. Alasan: {$alasan}",
+            route('status.index', [], false),
+            self::TONE_GAGAL,
+        );
+    }
+
+    public static function laporanDitampilkanLagi(Item $item): self
+    {
+        return new self(
+            'Laporan tampil lagi',
+            "Laporan \"{$item->nama}\" sudah ditampilkan lagi di katalog oleh admin.",
+            route('katalog.show', $item, false),
+            self::TONE_SUKSES,
+        );
+    }
+
     /* ---------- Untuk pengklaim ---------- */
 
     public static function klaimDisetujui(Claim $claim): self

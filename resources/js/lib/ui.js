@@ -28,6 +28,7 @@ const BADGES = {
     disetujui: ['Siap diambil', 'bg-primary text-white'],
     ditolak: ['Ditolak', 'bg-error-soft text-error'],
     dikembalikan: ['Selesai', 'bg-mint text-primary'],
+    diturunkan: ['Diturunkan', 'bg-canvas text-muted'],
 };
 
 export function badge(type, extraClass = '') {
@@ -35,17 +36,28 @@ export function badge(type, extraClass = '') {
     return `<span class="pill ${cls} ${extraClass}">${esc(text)}</span>`;
 }
 
+/**
+ * Isi kotak gambar barang (foto unggahan atau foto ilustrasi). Sama dengan components/item-gambar.blade.php.
+ * Ikon ada di belakang foto: kalau foto gagal dimuat, ikonnya yang terlihat.
+ */
+export function itemVisual(item, iconCls = 'h-14 w-14', label = true) {
+    const src = item.gambar_url ?? item.foto_url;
+    if (!src) return icon(item.ikon, `${iconCls} text-primary`);
+    const ilustrasi = item.gambar_ilustrasi ?? !item.foto_url;
+    return `${icon(item.ikon, `${iconCls} text-primary`)}`
+        + `<img src="${esc(src)}" alt="${ilustrasi ? '' : `Foto ${esc(item.nama)}`}" class="absolute inset-0 h-full w-full object-cover" loading="lazy" onerror="this.parentNode.querySelector('[data-foto-label]')?.remove(); this.remove()">`
+        + (ilustrasi && label ? '<span data-foto-label class="absolute right-2 bottom-2 rounded-full bg-navy/75 px-2 py-0.5 text-[10px] font-bold text-white" title="Belum ada foto asli dari pelapor">Foto ilustrasi</span>' : '');
+}
+
 /** Kartu barang. Sama dengan resources/views/components/item-card.blade.php */
 export function itemCard(item) {
-    const visual = item.foto_url
-        ? `<img src="${esc(item.foto_url)}" alt="" class="h-full w-full object-cover" loading="lazy">`
-        : icon(item.ikon, 'h-14 w-14 text-primary');
+    const visual = itemVisual(item);
     const jenis = item.jenis === 'hilang'
         ? '<span class="pill absolute top-2.5 left-2.5 bg-white text-warning">Hilang</span>'
         : '<span class="pill absolute top-2.5 left-2.5 bg-white text-primary">Ditemukan</span>';
     return `
 <article class="card flex flex-col p-4 sm:p-5">
-    <div class="relative flex h-36 items-center justify-center overflow-hidden rounded-input bg-linear-to-br ${esc(item.tone)}">${visual}${jenis}</div>
+    <div class="relative flex h-40 items-center justify-center overflow-hidden rounded-input bg-linear-to-br ${esc(item.tone)}">${visual}${jenis}</div>
     <h3 class="mt-4 text-lg font-extrabold">${esc(item.nama)}</h3>
     <p class="mt-2 text-xs text-muted">${esc(item.kategori)}</p>
     <p class="mt-3 text-xs text-muted">${esc(item.lokasi)}</p>

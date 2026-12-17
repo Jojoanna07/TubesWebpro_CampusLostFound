@@ -8,6 +8,7 @@
         ['03', 'Pelaporan', ['Formulir laporan', 'Pilih hilang atau ditemukan', 'Admin memverifikasi', 'Tampil di katalog']],
         ['04', 'Kepemilikan', ['Buka barang ditemukan', 'Ajukan klaim + ciri khusus', 'Admin memeriksa', 'Lokasi & jadwal pengambilan dikirim']],
         ['05', 'Serah terima', ['Penemu menitipkan barang ke lokasi admin', 'Pemilik mengambil dengan KTM', 'Admin konfirmasi pengembalian', 'Status: Selesai']],
+        ['06', 'Turunkan dari katalog (admin)', ['Buka detail barang atau dashboard admin', 'Turunkan + tulis alasan', 'Pelapor dapat notifikasi, klaim yang menunggu ditolak', 'Bisa ditampilkan lagi']],
     ];
 @endphp
 <x-page-title eyebrow="Panduan penggunaan" title="Cara kerja Campus Lost & Found"
@@ -31,7 +32,7 @@
     <section class="card" id="notifikasi">
         <h2 class="text-lg">Notifikasi per akun</h2>
         <ul class="mt-4 space-y-2 text-sm text-muted">
-            <li><b class="text-ink">Pelapor</b> mendapat kabar saat laporannya diverifikasi atau ditolak.</li>
+            <li><b class="text-ink">Pelapor</b> mendapat kabar saat laporannya diverifikasi, ditolak, diturunkan dari katalog, atau ditampilkan lagi.</li>
             <li><b class="text-ink">Pengklaim</b> mendapat kabar saat klaim disetujui (beserta lokasi, jadwal, dan kontak pengambilan) atau ditolak.</li>
             <li><b class="text-ink">Penemu</b> diberi tahu saat barang temuannya diklaim dan saat sudah kembali.</li>
             <li><b class="text-ink">Admin</b> mendapat kabar setiap ada laporan baru atau klaim baru.</li>
@@ -43,6 +44,7 @@
         <ul class="mt-4 space-y-2 text-sm text-muted">
             <li>Ciri rahasia barang dan bukti klaim hanya dilihat admin.</li>
             <li>Nama dan kontak pelapor tidak tampil di katalog.</li>
+            <li>Barang tanpa foto memakai foto ilustrasi (diberi label "Foto ilustrasi"), jadi bukan foto barang aslinya.</li>
             <li>Serah terima lewat admin, jadi penemu dan pemilik tidak perlu bertukar nomor.</li>
         </ul>
     </section>

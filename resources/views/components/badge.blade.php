@@ -10,6 +10,7 @@
         'disetujui'    => ['Siap diambil', 'bg-primary text-white'],
         'ditolak'      => ['Ditolak', 'bg-error-soft text-error'],
         'dikembalikan' => ['Selesai', 'bg-mint text-primary'],
+        'diturunkan'   => ['Diturunkan', 'bg-canvas text-muted'],
     ];
     [$text, $cls] = $map[$type] ?? [ucfirst($type), 'bg-canvas text-muted'];
 @endphp

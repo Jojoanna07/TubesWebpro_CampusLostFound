@@ -1,4 +1,4 @@
-import { api, badge, emptyState, errorBox, esc, flash, icon, loading } from '../lib/ui';
+import { api, badge, emptyState, errorBox, esc, flash, icon, itemVisual, loading } from '../lib/ui';
 
 /*
  * Dashboard admin (client-side rendering):
@@ -36,7 +36,7 @@ function pickupForm(url, label, p = null, button = 'Setujui & kirim info pengamb
 }
 
 function thumb(r) {
-    return `<div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-input bg-linear-to-br ${esc(r.tone)}">${icon(r.ikon, 'h-7 w-7 text-primary')}</div>`;
+    return `<div class="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-input bg-linear-to-br ${esc(r.tone)}">${itemVisual(r, 'h-7 w-7', false)}</div>`;
 }
 
 function renderStats(stats) {
@@ -70,6 +70,45 @@ function renderPending(rows) {
         ${rejectForm(p.tolak_url, p.nama)}
     </div>
 </article>`).join('');
+}
+
+/** Barang yang tampil di katalog: admin bisa menurunkannya (wajib alasan) atau menampilkannya lagi. */
+function renderKatalog(rows) {
+    if (!rows.length) return emptyState('Belum ada barang di katalog', 'Barang yang sudah diverifikasi akan muncul di sini.');
+    return rows.map((r) => {
+        const turun = r.status === 'diturunkan';
+        let aksi;
+        if (turun) {
+            aksi = `<p class="text-xs text-muted"><span class="font-bold text-ink">Alasan diturunkan:</span> ${esc(r.alasan || '-')}</p>
+                ${actionButton(r.tampilkan_url, 'btn-secondary btn-sm', `${icon('eye', 'h-4 w-4')} Tampilkan lagi di katalog`)}`;
+        } else if (r.klaim_siap_diambil > 0) {
+            aksi = '<p class="rounded-input bg-warning-soft px-3 py-2 text-xs text-warning">Sedang menunggu diambil pemiliknya. Untuk menurunkannya, tolak dulu klaim yang disetujui di bagian Klaim &amp; serah terima.</p>';
+        } else {
+            aksi = `<details>
+                <summary class="cursor-pointer text-xs font-bold text-error">Turunkan dari katalog</summary>
+                <form data-action="${esc(r.turunkan_url)}" data-needs-reason class="mt-2 space-y-2">
+                    <input name="alasan" required maxlength="500" placeholder="Alasan, mis. salah verifikasi / data tidak sesuai" aria-label="Alasan menurunkan ${esc(r.nama)}" class="input py-2 text-xs">
+                    ${r.klaim_menunggu > 0 ? `<p class="text-xs text-warning">${esc(r.klaim_menunggu)} klaim yang menunggu akan otomatis ditolak.</p>` : ''}
+                    <button class="btn-danger btn-sm">Turunkan</button>
+                </form>
+            </details>`;
+        }
+        return `
+<article class="card space-y-3 ${turun ? 'opacity-80' : ''}">
+    <div class="flex gap-4">
+        ${thumb(r)}
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <a href="${esc(r.url)}" class="font-extrabold hover:text-primary">${esc(r.nama)}</a>
+                <span class="flex gap-1">${badge(r.jenis)}${badge(r.status)}</span>
+            </div>
+            <p class="mt-1 text-xs text-muted">${esc(r.kategori)} · ${esc(r.lokasi)}</p>
+            <p class="mt-1 text-xs text-muted">Pelapor: ${esc(r.pelapor)}</p>
+        </div>
+    </div>
+    ${aksi}
+</article>`;
+    }).join('');
 }
 
 function renderClaims(rows) {
@@ -113,6 +152,16 @@ export function initAdmin(root) {
     const stats = root.querySelector('[data-admin-stats]');
     const pending = root.querySelector('[data-admin-pending]');
     const claims = root.querySelector('[data-admin-claims]');
+    const katalog = root.querySelector('[data-admin-katalog]');
+    const cari = root.querySelector('[data-admin-katalog-cari]');
+    let katalogRows = [];
+
+    function drawKatalog() {
+        const q = (cari?.value ?? '').trim().toLowerCase();
+        const rows = q ? katalogRows.filter((r) => `${r.nama} ${r.lokasi} ${r.kategori}`.toLowerCase().includes(q)) : katalogRows;
+        katalog.innerHTML = `<div class="grid gap-4 lg:grid-cols-2">${renderKatalog(rows)}</div>`;
+    }
+    cari?.addEventListener('input', drawKatalog);
 
     async function load() {
         try {
@@ -120,6 +169,8 @@ export function initAdmin(root) {
             stats.innerHTML = renderStats(data.stats);
             pending.innerHTML = renderPending(data.pending);
             claims.innerHTML = renderClaims(data.claims);
+            katalogRows = data.katalog ?? [];
+            drawKatalog();
             root.removeAttribute('aria-busy');
         } catch (e) {
             errorBox(stats, e.message, load);
@@ -150,6 +201,7 @@ export function initAdmin(root) {
     root.setAttribute('aria-busy', 'true');
     loading(pending);
     loading(claims);
+    loading(katalog);
     loading(stats);
     load();
 }
