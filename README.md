@@ -45,6 +45,15 @@ lalu buat database `campus_lostfound` dan jalankan `php artisan migrate:fresh --
 Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasiswa
 (pilihan role hanya muncul kalau `ALLOW_ADMIN_REGISTRATION=true` di `.env`, untuk demo lokal).
 
+## Pembaruan desain (Desember 2026)
+
+- Tampilan mengikuti Figma baru: sidebar + topbar untuk user yang login, menu ☰ di HP.
+- Notifikasi per akun: mahasiswa (status laporan/klaim) dan admin (laporan/klaim baru).
+- Serah terima lewat admin: saat menyetujui klaim, admin mengisi lokasi + jadwal pengambilan (kontak opsional);
+  pengklaim dan penemu mendapat notifikasi. Penjelasan alur lengkap ada di halaman `/panduan`.
+- Halaman baru: Dashboard mahasiswa, Akun Saya (`/akun`), Panduan (`/panduan`).
+- Opsional di `.env`: `CAMPUS_KONTAK_ADMIN="Ruang ... · WA 08..."` untuk ditampilkan di halaman Panduan.
+
 ## Fitur
 
 | Fitur | Siapa | Keterangan |
