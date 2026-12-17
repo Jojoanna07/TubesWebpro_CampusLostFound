@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Support\Foto;
 use App\Support\Icon;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,6 +23,8 @@ class Item extends Model
     public const STATUS_TERVERIFIKASI = 'terverifikasi';
     public const STATUS_DITOLAK = 'ditolak';
     public const STATUS_DIKEMBALIKAN = 'dikembalikan';
+    /** Sempat tampil di katalog, lalu diturunkan admin (alasannya di alasan_penolakan). */
+    public const STATUS_DITURUNKAN = 'diturunkan';
 
     public const KATEGORI = ['Elektronik', 'Dokumen atau Kartu', 'Aksesoris', 'Barang Pribadi', 'Lainnya'];
 
@@ -74,9 +77,23 @@ class Item extends Model
         return Attribute::get(fn () => $this->tanggal?->translatedFormat('j M Y'));
     }
 
+    /** Foto unggahan pelapor. Null kalau tidak ada atau filenya sudah hilang (mis. setelah redeploy). */
     protected function fotoUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->foto ? Storage::disk('public')->url($this->foto) : null);
+        return Attribute::get(fn () => $this->foto && Storage::disk('public')->exists($this->foto)
+            ? Storage::disk('public')->url($this->foto)
+            : null)->shouldCache();
+    }
+
+    /** Gambar yang ditampilkan: foto unggahan kalau ada, kalau tidak foto ilustrasi sesuai jenis barang. */
+    protected function gambarUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->foto_url ?? Foto::ilustrasi($this->ikon));
+    }
+
+    protected function gambarIlustrasi(): Attribute
+    {
+        return Attribute::get(fn () => $this->foto_url === null);
     }
 
     /* ---------- Scopes ---------- */
@@ -102,6 +119,12 @@ class Item extends Model
     }
 
     /* ---------- State ---------- */
+
+    /** Barang yang sedang tampil di katalog dan boleh diturunkan admin. */
+    public function bisaDiturunkan(): bool
+    {
+        return $this->isPublik();
+    }
 
     public function isPublik(): bool
     {

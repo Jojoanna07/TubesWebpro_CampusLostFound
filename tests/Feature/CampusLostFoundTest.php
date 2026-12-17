@@ -131,7 +131,7 @@ class CampusLostFoundTest extends TestCase
     {
         $item = Item::factory()->create();
 
-        $this->get(route('katalog.show', $item))->assertNotFound();
+        $this->actingAs($this->mahasiswa())->get(route('katalog.show', $item))->assertNotFound();
         $this->actingAs($this->mahasiswa())->get(route('katalog.show', $item))->assertNotFound();
         $this->actingAs($item->pelapor)->get(route('katalog.show', $item))->assertOk();
         $this->actingAs($this->admin())->get(route('katalog.show', $item))->assertOk();
@@ -316,6 +316,81 @@ class CampusLostFoundTest extends TestCase
         $this->actingAs($admin)->post(route('admin.laporan.tolak', $b), ['alasan' => 'Kurang jelas']);
         $this->assertSame('ditolak', $b->fresh()->status);
         $this->assertSame('Kurang jelas', $b->fresh()->alasan_penolakan);
+    }
+
+    public function test_admin_menurunkan_barang_dari_katalog_lalu_menampilkannya_lagi(): void
+    {
+        $admin = $this->admin();
+        $item = Item::factory()->ditemukan()->terverifikasi()->create(['nama' => 'Payung Biru']);
+        $klaim = Claim::factory()->for($item)->create();
+
+        // Alasan wajib, dan mahasiswa tidak boleh menurunkan.
+        $this->actingAs($admin)->post(route('admin.laporan.turunkan', $item), [])->assertSessionHasErrors('alasan');
+        $this->actingAs($this->mahasiswa())->post(route('admin.laporan.turunkan', $item), ['alasan' => 'x'])->assertForbidden();
+
+        $this->actingAs($admin)->post(route('admin.laporan.turunkan', $item), ['alasan' => 'Salah verifikasi'])
+            ->assertSessionHas('status');
+        $item->refresh();
+        $this->assertSame('diturunkan', $item->status);
+        $this->assertSame('Salah verifikasi', $item->alasan_penolakan);
+        $this->assertSame('ditolak', $klaim->fresh()->status);
+
+        // Hilang dari katalog publik, tapi pelapor dan admin masih bisa membukanya.
+        $this->getJson(route('api.katalog'))->assertJsonCount(0, 'data');
+        $this->actingAs($this->mahasiswa())->get(route('katalog.show', $item))->assertNotFound();
+        $this->actingAs($item->pelapor)->get(route('katalog.show', $item))->assertOk()->assertSee('Salah verifikasi');
+        $this->actingAs($admin)->get(route('katalog.show', $item))->assertOk()->assertSee('Tampilkan lagi di katalog');
+
+        // Pelapor dan pengklaim diberi tahu.
+        $this->assertSame('Laporan diturunkan dari katalog', $item->pelapor->notifications()->first()->data['judul']);
+        $this->assertSame('Klaim ditolak', $klaim->pengklaim->notifications()->first()->data['judul']);
+
+        $this->actingAs($admin)->post(route('admin.laporan.tampilkan', $item))->assertSessionHas('status');
+        $this->assertSame('terverifikasi', $item->fresh()->status);
+        $this->assertNull($item->fresh()->alasan_penolakan);
+        $this->getJson(route('api.katalog'))->assertJsonCount(1, 'data');
+    }
+
+    public function test_barang_yang_menunggu_diambil_tidak_bisa_diturunkan(): void
+    {
+        $admin = $this->admin();
+        $item = Item::factory()->ditemukan()->terverifikasi()->create();
+        $klaim = Claim::factory()->for($item)->create();
+        $this->actingAs($admin)->post(route('admin.klaim.setujui', $klaim), ['lokasi_pengambilan' => 'TULT lt. 6', 'jadwal_pengambilan' => 'Senin 10.00']);
+
+        $this->actingAs($admin)->post(route('admin.laporan.turunkan', $item), ['alasan' => 'x'])->assertSessionHas('error');
+        $this->assertSame('terverifikasi', $item->fresh()->status);
+
+        // Laporan yang belum diverifikasi juga tidak bisa "diturunkan".
+        $menunggu = Item::factory()->create();
+        $this->actingAs($admin)->postJson(route('admin.laporan.turunkan', $menunggu), ['alasan' => 'x'])->assertStatus(422);
+    }
+
+    public function test_barang_selesai_yang_ditampilkan_lagi_kembali_ke_status_selesai(): void
+    {
+        $admin = $this->admin();
+        $item = Item::factory()->ditemukan()->dikembalikan()->create();
+        Claim::factory()->for($item)->create(['status' => 'disetujui', 'dikembalikan_at' => now()]);
+
+        $this->actingAs($admin)->post(route('admin.laporan.turunkan', $item), ['alasan' => 'Sudah lama']);
+        $this->assertSame('diturunkan', $item->fresh()->status);
+        $this->actingAs($admin)->post(route('admin.laporan.tampilkan', $item));
+        $this->assertSame('dikembalikan', $item->fresh()->status);
+    }
+
+    public function test_barang_tanpa_foto_memakai_foto_ilustrasi(): void
+    {
+        $item = Item::factory()->terverifikasi()->create(['nama' => 'Payung Biru', 'foto' => null]);
+        $hilang = Item::factory()->terverifikasi()->create(['nama' => 'Dompet Hitam', 'foto' => 'laporan/sudah-hilang.jpg']);
+
+        $data = collect($this->getJson(route('api.katalog'))->json('data'))->keyBy('id');
+        $this->assertStringContainsString('images.pexels.com/photos/9055353', $data[$item->id]['gambar_url']);
+        $this->assertTrue($data[$item->id]['gambar_ilustrasi']);
+        // File foto yang sudah tidak ada (mis. hilang setelah redeploy) diganti ilustrasi, bukan gambar rusak.
+        $this->assertNull($data[$hilang->id]['foto_url']);
+        $this->assertStringContainsString('photos/7085787', $data[$hilang->id]['gambar_url']);
+
+        $this->get(route('katalog.show', $item))->assertSee('Foto ilustrasi');
     }
 
     public function test_alur_klaim_setujui_lalu_kembalikan(): void

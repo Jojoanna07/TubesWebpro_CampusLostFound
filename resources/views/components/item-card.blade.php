@@ -1,12 +1,8 @@
 @props(['item'])
 {{-- Sama dengan itemCard() di resources/js/lib/ui.js --}}
 <article class="card flex flex-col p-4 sm:p-5">
-    <div class="relative flex h-36 items-center justify-center overflow-hidden rounded-input bg-linear-to-br {{ $item->tone }}">
-        @if ($item->foto_url)
-            <img src="{{ $item->foto_url }}" alt="" class="h-full w-full object-cover" loading="lazy">
-        @else
-            <x-icon :name="$item->ikon" class="h-14 w-14 text-primary" />
-        @endif
+    <div class="relative flex h-40 items-center justify-center overflow-hidden rounded-input bg-linear-to-br {{ $item->tone }}">
+        <x-item-gambar :item="$item" />
         <span @class(['pill absolute top-2.5 left-2.5 bg-white', 'text-primary' => $item->jenis === 'ditemukan', 'text-warning' => $item->jenis === 'hilang'])>{{ $item->jenis === 'hilang' ? 'Hilang' : 'Ditemukan' }}</span>
     </div>
     <h3 class="mt-4 text-lg font-extrabold">{{ $item->nama }}</h3>

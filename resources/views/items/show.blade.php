@@ -10,12 +10,8 @@
 </header>
 
 <article class="card grid gap-8 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-    <div class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-card bg-linear-to-br {{ $item->tone }}">
-        @if ($item->foto_url)
-            <img src="{{ $item->foto_url }}" alt="Foto {{ $item->nama }}" class="h-full w-full object-cover">
-        @else
-            <x-icon :name="$item->ikon" class="h-24 w-24 text-primary" />
-        @endif
+    <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-card bg-linear-to-br {{ $item->tone }}">
+        <x-item-gambar :item="$item" icon-class="h-24 w-24" />
     </div>
 
     <div>
@@ -33,6 +29,9 @@
             @endif
         </dl>
 
+        @if ($item->status === 'diturunkan')
+            <p class="mt-5 rounded-input bg-canvas px-4 py-3 text-sm text-muted"><span class="font-bold text-ink">Diturunkan dari katalog oleh admin.</span> Alasan: {{ $item->alasan_penolakan }}</p>
+        @endif
         @if ($item->status === 'dikembalikan')
             <p class="mt-5 rounded-input bg-mint px-4 py-3 text-sm font-semibold text-primary">Barang ini sudah kembali ke pemiliknya.</p>
         @elseif ($item->jenis === 'hilang' && $item->isPublik())
@@ -53,6 +52,32 @@
             @endif
             <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('katalog') }}" class="btn-secondary min-w-40"><x-icon name="arrow-left" class="h-4 w-4" /> Kembali</a>
         </div>
+
+        @if (auth()->user()?->isAdmin() && ($item->bisaDiturunkan() || $item->status === 'diturunkan'))
+            {{-- Panel admin: turunkan dari katalog / tampilkan lagi --}}
+            <section class="mt-8 rounded-card border border-line p-5" aria-labelledby="kelola-judul">
+                <h3 id="kelola-judul" class="flex items-center gap-2 text-base"><x-icon name="shield" class="h-5 w-5 text-primary" /> Kelola sebagai admin</h3>
+                @if ($item->status === 'diturunkan')
+                    <p class="mt-2 text-sm text-muted">Barang ini tidak tampil di katalog. Tampilkan lagi kalau alasannya sudah tidak berlaku.</p>
+                    <form method="POST" action="{{ route('admin.laporan.tampilkan', $item) }}" class="mt-4">
+                        @csrf
+                        <button class="btn-primary"><x-icon name="eye" class="h-4 w-4" /> Tampilkan lagi di katalog</button>
+                    </form>
+                @elseif ($menungguDiambil)
+                    <p class="mt-2 rounded-input bg-warning-soft px-4 py-3 text-sm text-warning">Barang ini sedang menunggu diambil pemiliknya, jadi belum bisa diturunkan. Tolak dulu klaim yang disetujui di <a href="{{ route('admin.dashboard') }}#klaim" class="font-bold underline">dashboard</a>.</p>
+                @else
+                    <p class="mt-2 text-sm text-muted">Salah verifikasi atau datanya tidak pantas? Turunkan dari katalog. Laporan tidak dihapus, pelapor mendapat notifikasi berisi alasanmu, dan barang bisa ditampilkan lagi nanti.</p>
+                    <form method="POST" action="{{ route('admin.laporan.turunkan', $item) }}" class="mt-4 space-y-3">
+                        @csrf
+                        <x-field name="alasan" label="Alasan diturunkan" placeholder="Mis. salah verifikasi, barang sudah diambil langsung" required maxlength="500" />
+                        @if ($klaimMenunggu > 0)
+                            <p class="text-sm text-warning">{{ $klaimMenunggu }} klaim yang masih menunggu akan otomatis ditolak.</p>
+                        @endif
+                        <button class="btn-danger"><x-icon name="eye-off" class="h-4 w-4" /> Turunkan dari katalog</button>
+                    </form>
+                @endif
+            </section>
+        @endif
     </div>
 </article>
 @endsection

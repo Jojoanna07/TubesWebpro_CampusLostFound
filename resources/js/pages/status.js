@@ -28,7 +28,9 @@ function steps(row) {
             ['Laporan dikirim', row.tanggal, 'done'],
             ['Verifikasi admin', s === 'menunggu' ? 'Sedang diproses' : s === 'ditolak' ? `Ditolak: ${row.alasan ?? ''}` : 'Disetujui',
                 s === 'menunggu' ? 'now' : s === 'ditolak' ? 'fail' : 'done'],
-            ['Tampil di katalog', verified ? 'Bisa dicari semua orang' : 'Setelah terverifikasi', verified ? 'done' : 'todo'],
+            s === 'diturunkan'
+                ? ['Tampil di katalog', `Diturunkan admin: ${row.alasan ?? ''}`, 'fail']
+                : ['Tampil di katalog', verified ? 'Bisa dicari semua orang' : 'Setelah terverifikasi', verified ? 'done' : 'todo'],
             ['Barang kembali', s === 'dikembalikan' ? 'Sudah diserahkan' : 'Konfirmasi penyerahan', s === 'dikembalikan' ? 'done' : (s === 'terverifikasi' ? 'now' : 'todo')],
         ];
     }
