@@ -1,12 +1,14 @@
-@props(['label', 'name', 'options' => [], 'placeholder' => 'Pilih', 'selected' => null])
+@props(['label', 'name', 'options' => [], 'placeholder' => 'Pilih', 'selected' => null, 'hint' => null])
 <div>
-    <label for="{{ $name }}" class="mb-1 block font-display text-sm font-bold not-italic">{{ $label }}</label>
-    <select id="{{ $name }}" name="{{ $name }}" {{ $attributes->merge(['class' => 'input']) }}>
-        <option value="">{{ $placeholder }}</option>
+    <label for="{{ $name }}" class="label">{{ $label }}</label>
+    <select id="{{ $name }}" name="{{ $name }}" @error($name) aria-invalid="true" aria-describedby="{{ $name }}-error" @enderror
+            {{ $attributes->class(['input select', 'input-error' => $errors->has($name)]) }}>
+        @if ($placeholder !== false)<option value="">{{ $placeholder }}</option>@endif
         @foreach ($options as $value => $text)
             @php $v = is_int($value) ? $text : $value; @endphp
             <option value="{{ $v }}" @selected(old($name, $selected ?? request($name)) == $v)>{{ $text }}</option>
         @endforeach
     </select>
-    @error($name)<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+    @error($name)<p id="{{ $name }}-error" class="field-error">{{ $message }}</p>@enderror
+    @if ($hint)<p class="hint">{{ $hint }}</p>@endif
 </div>

@@ -157,7 +157,7 @@ class ClaimReviewController extends Controller
     /** Foto bukti kepemilikan (disk privat) — hanya admin. */
     public function proof(Claim $claim): StreamedResponse
     {
-        abort_unless(Storage::disk('local')->exists($claim->bukti_foto), 404);
+        abort_unless($claim->bukti_foto && Storage::disk('local')->exists($claim->bukti_foto), 404);
 
         return Storage::disk('local')->response($claim->bukti_foto);
     }

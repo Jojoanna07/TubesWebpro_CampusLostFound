@@ -1,36 +1,59 @@
-import { api, badge, esc, errorBox, loading } from '../lib/ui';
+import { api, badge, emptyState, errorBox, esc, icon, loading } from '../lib/ui';
 
 /* Klaim Saya: daftar klaim milik user dari GET /api/klaim-saya. */
+
+function pickup(p) {
+    if (!p) return '';
+    return `
+<div class="mt-4 rounded-input border border-primary/30 bg-mint p-4 text-sm">
+    <p class="font-extrabold text-primary">Barang siap diambil</p>
+    <dl class="mt-3 grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-4">
+        <dt class="flex items-center gap-2 text-muted">${icon('pin', 'h-4 w-4')} Lokasi</dt><dd class="font-bold">${esc(p.lokasi)}</dd>
+        <dt class="flex items-center gap-2 text-muted">${icon('calendar', 'h-4 w-4')} Jadwal</dt><dd class="font-bold">${esc(p.jadwal)}</dd>
+        ${p.kontak ? `<dt class="flex items-center gap-2 text-muted">${icon('phone', 'h-4 w-4')} Kontak</dt><dd class="font-bold">${esc(p.kontak)}</dd>` : ''}
+        ${p.catatan ? `<dt class="text-muted">Catatan</dt><dd>${esc(p.catatan)}</dd>` : ''}
+    </dl>
+    <p class="mt-3 text-xs text-muted">Bawa KTM untuk verifikasi. Kamu tidak perlu bertemu penemunya.</p>
+</div>`;
+}
+
+function row(c) {
+    const status = c.status === 'menunggu' ? 'peninjauan' : c.status;
+    return `
+<article class="card">
+    <div class="flex flex-wrap items-start gap-4">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-input bg-linear-to-br ${esc(c.barang_tone)}">${icon(c.barang_ikon, 'h-8 w-8 text-primary')}</div>
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <a href="${esc(c.barang_url)}" class="text-lg font-extrabold hover:text-primary">${esc(c.barang)}</a>
+                ${badge(status)}
+            </div>
+            <p class="mt-1 text-xs text-muted">Diajukan ${esc(c.tanggal_pendek)} · ${esc(c.barang_lokasi)}</p>
+        </div>
+    </div>
+    ${c.status === 'menunggu' ? '<p class="mt-4 text-sm text-muted">Admin sedang memeriksa bukti kepemilikanmu. Kamu akan mendapat notifikasi setelah diputuskan.</p>' : ''}
+    ${c.status === 'ditolak' && c.alasan_penolakan ? `<p class="mt-4 rounded-input bg-error-soft px-4 py-3 text-sm text-error">Alasan: ${esc(c.alasan_penolakan)}</p>` : ''}
+    ${c.status === 'dikembalikan' ? '<p class="mt-4 text-sm text-primary">Barang sudah kamu terima. Terima kasih!</p>' : ''}
+    ${pickup(c.pengambilan)}
+</article>`;
+}
+
 export async function initKlaim(root) {
     const body = root.querySelector('[data-klaim-list]');
-    loading(body);
 
-    try {
-        const { data } = await api(root.dataset.endpoint);
-        body.removeAttribute('aria-busy');
-        body.innerHTML = data.length
-            ? `<table class="w-full text-left text-sm">
-    <thead><tr class="border-b border-neutral-300 font-display italic"><th class="py-2">Barang</th><th>Tanggal klaim</th><th>Status</th><th></th></tr></thead>
-    <tbody>${data.map((c) => `
-        <tr class="border-b border-neutral-200">
-            <td class="py-3 font-semibold"><a href="${esc(c.barang_url)}" class="hover:underline">${esc(c.barang)}</a></td>
-            <td>${esc(c.tanggal_label)}</td>
-            <td>${badge(c.status)}
-                ${c.status === 'ditolak' && c.alasan_penolakan ? `<p class="mt-1 text-xs text-red-700">Alasan: ${esc(c.alasan_penolakan)}</p>` : ''}</td>
-            <td class="text-xs">${c.pengambilan ? `
-                <div class="rounded-lg bg-green-50 p-2">
-                    <p class="font-bold">Ambil barang di:</p>
-                    <p>${esc(c.pengambilan.lokasi)}</p>
-                    <p>${esc(c.pengambilan.jadwal)}</p>
-                    ${c.pengambilan.kontak ? `<p>Kontak: ${esc(c.pengambilan.kontak)}</p>` : ''}
-                    ${c.pengambilan.catatan ? `<p>${esc(c.pengambilan.catatan)}</p>` : ''}
-                    <p class="mt-1 italic">Bawa KTM untuk verifikasi.</p>
-                </div>` : ''}</td>
-        </tr>`).join('')}
-    </tbody>
-</table>`
-            : '<p class="py-8 text-center text-sm">Belum ada klaim yang kamu ajukan.</p>';
-    } catch (e) {
-        errorBox(body, e.message);
+    async function load() {
+        loading(body);
+        try {
+            const { data } = await api(root.dataset.endpoint);
+            body.removeAttribute('aria-busy');
+            body.innerHTML = data.length
+                ? `<div class="grid gap-4 lg:grid-cols-2">${data.map(row).join('')}</div>`
+                : emptyState('Belum ada klaim', 'Lihat katalog barang ditemukan. Kalau ada barangmu, buka detailnya lalu ajukan klaim.',
+                    `<a href="${esc(root.dataset.katalogUrl)}" class="btn-secondary">Buka katalog</a>`);
+        } catch (e) {
+            errorBox(body, e.message, load);
+        }
     }
+
+    load();
 }

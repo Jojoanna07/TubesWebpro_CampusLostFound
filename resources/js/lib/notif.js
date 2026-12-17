@@ -1,14 +1,14 @@
 /*
- * Badge jumlah notifikasi belum dibaca di navbar ([data-notif-badge]).
+ * Titik merah di lonceng notifikasi ([data-notif-badge]).
  * Angka awal dirender server (layouts/app.blade.php); file ini hanya memperbaruinya.
  */
 
-const PILL = (n) => `<span class="ml-1 inline-block min-w-5 rounded-full bg-red-600 px-1.5 text-center text-xs font-bold not-italic text-white">${n > 99 ? '99+' : n}<span class="sr-only"> belum dibaca</span></span>`;
+const DOT = (n) => `<span class="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[#e5364a] ring-2 ring-white"></span><span class="sr-only">${n} belum dibaca</span>`;
 
 export function setNotifCount(count) {
     const n = Number(count) || 0;
     document.querySelectorAll('[data-notif-badge]').forEach((el) => {
-        el.innerHTML = n > 0 ? PILL(n) : '';
+        el.innerHTML = n > 0 ? DOT(n) : '';
     });
 }
 

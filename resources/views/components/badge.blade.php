@@ -1,14 +1,16 @@
 @props(['type' => 'menunggu'])
 @php
+    // Sama dengan BADGES di resources/js/lib/ui.js
     $map = [
-        'ditemukan'    => ['Barang Ditemukan', 'bg-green-100 text-green-800'],
-        'hilang'       => ['Barang Hilang', 'bg-amber-100 text-amber-800'],
-        'menunggu'     => ['Menunggu', 'bg-yellow-100 text-yellow-800'],
-        'terverifikasi'=> ['Terverifikasi', 'bg-green-100 text-green-800'],
-        'disetujui'    => ['Disetujui', 'bg-green-100 text-green-800'],
-        'ditolak'      => ['Ditolak', 'bg-red-100 text-red-800'],
-        'dikembalikan' => ['Dikembalikan', 'bg-blue-100 text-blue-800'],
+        'ditemukan'    => ['Ditemukan', 'bg-mint text-primary'],
+        'hilang'       => ['Hilang', 'bg-warning-soft text-warning'],
+        'menunggu'     => ['Menunggu verifikasi', 'bg-warning-soft text-warning'],
+        'terverifikasi'=> ['Tampil di katalog', 'bg-mint text-primary'],
+        'peninjauan'   => ['Dalam peninjauan', 'bg-warning-soft text-warning'],
+        'disetujui'    => ['Siap diambil', 'bg-primary text-white'],
+        'ditolak'      => ['Ditolak', 'bg-error-soft text-error'],
+        'dikembalikan' => ['Selesai', 'bg-mint text-primary'],
     ];
-    [$text, $cls] = $map[$type] ?? [ucfirst($type), 'bg-neutral-100 text-neutral-700'];
+    [$text, $cls] = $map[$type] ?? [ucfirst($type), 'bg-canvas text-muted'];
 @endphp
-<span {{ $attributes->merge(['class' => "inline-block rounded-full px-3 py-0.5 text-xs font-bold $cls"]) }}>{{ $text }}</span>
+<span {{ $attributes->merge(['class' => "pill $cls"]) }}>{{ $text }}</span>

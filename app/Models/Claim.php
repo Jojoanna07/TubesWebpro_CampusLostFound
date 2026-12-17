@@ -16,7 +16,7 @@ class Claim extends Model
     public const STATUS_DITOLAK = 'ditolak';
 
     protected $fillable = [
-        'item_id', 'user_id', 'bukti_teks', 'bukti_foto', 'status', 'alasan_penolakan', 'dikembalikan_at',
+        'item_id', 'user_id', 'nama_pemilik', 'bukti_teks', 'kontak', 'bukti_foto', 'status', 'alasan_penolakan', 'dikembalikan_at',
         'lokasi_pengambilan', 'jadwal_pengambilan', 'kontak_pengambilan', 'catatan_pengambilan',
     ];
 

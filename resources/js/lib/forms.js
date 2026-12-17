@@ -1,0 +1,141 @@
+/*
+ * Validasi form di browser (Figma "04 States & Validation"):
+ * - diperiksa saat keluar dari kolom (blur) dan saat kirim
+ * - pesan jelas dalam bahasa Indonesia, isian tidak hilang
+ * - fokus diarahkan ke kolom pertama yang perlu diperbaiki
+ * - tombol kirim dinonaktifkan + teks "Mengirim…" supaya tidak terkirim ganda
+ * Server (Laravel) tetap memvalidasi ulang; ini hanya untuk umpan balik cepat.
+ */
+
+function message(el, form) {
+    const v = el.value.trim();
+    if (el.type === 'radio') {
+        return form.querySelector(`input[name="${el.name}"]:checked`) ? '' : 'Pilih hilang atau ditemukan.';
+    }
+    if (el.type === 'file') {
+        const file = el.files?.[0];
+        const max = Number(el.dataset.maxMb || 0);
+        if (file && max && file.size > max * 1024 * 1024) return `Ukuran foto melebihi ${max} MB.`;
+        if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) return 'Pilih foto JPG, PNG, atau WEBP.';
+        return '';
+    }
+    if (el.required && v === '') {
+        if (el.tagName === 'SELECT') return 'Pilih salah satu.';
+        return 'Kolom ini wajib diisi.';
+    }
+    if (v === '') return '';
+    if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Masukkan alamat email lengkap.';
+    if (el.minLength > 0 && v.length < el.minLength) return `Gunakan minimal ${el.minLength} karakter.`;
+    if (el.dataset.match) {
+        const other = form.querySelector(`[name="${el.dataset.match}"]`);
+        if (other && other.value !== el.value) return 'Kedua password belum sama.';
+    }
+    if (el.type === 'date' && el.max && v > el.max) return 'Tanggal tidak boleh melebihi hari ini.';
+    return '';
+}
+
+function errorEl(el, form) {
+    const named = form.querySelector(`[data-error-for="${el.name}"]`);
+    if (named) return named;
+    let p = el.parentElement.querySelector(`[data-client-error]`);
+    if (!p) {
+        p = document.createElement('p');
+        p.className = 'field-error';
+        p.dataset.clientError = '';
+        p.id = `${el.id || el.name}-client-error`;
+        el.insertAdjacentElement('afterend', p);
+    }
+    return p;
+}
+
+function show(el, form, msg) {
+    const box = errorEl(el, form);
+    // Pesan dari server (Blade @error) disembunyikan setelah user memperbaiki kolom.
+    el.parentElement.querySelectorAll('.field-error:not([data-client-error]):not([data-error-for])')
+        .forEach((p) => { if (!msg) p.hidden = true; });
+    box.textContent = msg;
+    box.hidden = !msg;
+    if (el.type !== 'radio' && el.type !== 'file') {
+        el.classList.toggle('input-error', Boolean(msg));
+        el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+        if (msg) el.setAttribute('aria-describedby', box.id);
+    }
+}
+
+export function initForms() {
+    document.querySelectorAll('form[data-validate]').forEach((form) => {
+        const fields = () => [...form.querySelectorAll('input:not([type=hidden]):not([readonly]), select, textarea')];
+
+        form.addEventListener('focusout', (e) => {
+            const el = e.target;
+            if (!el.name || el.type === 'radio') return;
+            show(el, form, message(el, form));
+        });
+        form.addEventListener('change', (e) => {
+            const el = e.target;
+            if (el.type === 'radio' || el.type === 'file' || el.tagName === 'SELECT') show(el, form, message(el, form));
+        });
+
+        form.addEventListener('submit', (e) => {
+            let first = null;
+            const seen = new Set();
+            for (const el of fields()) {
+                if (el.type === 'radio' && seen.has(el.name)) continue;
+                seen.add(el.name);
+                const msg = message(el, form);
+                show(el, form, msg);
+                if (msg && !first) first = el;
+            }
+            if (first) {
+                e.preventDefault();
+                (first.type === 'file' ? form.querySelector(`label[for="${first.id}"]`) ?? first : first).focus?.();
+                first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            const btn = form.querySelector('button[data-loading-text]');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = btn.dataset.loadingText;
+            }
+        });
+    });
+
+    // Laporan: tampilkan "posisi barang" hanya untuk barang ditemukan.
+    document.querySelectorAll('[data-jenis-group]').forEach((group) => {
+        const extra = document.querySelector('[data-only-ditemukan]');
+        group.addEventListener('change', (e) => {
+            if (extra) extra.hidden = e.target.value !== 'ditemukan';
+        });
+    });
+
+    // Nama file yang dipilih tampil di kotak unggah.
+    document.querySelectorAll('input[type=file]').forEach((input) => {
+        const label = document.querySelector(`label[for="${input.id}"] [data-file-name]`);
+        if (!label) return;
+        const original = label.textContent;
+        input.addEventListener('change', () => {
+            label.textContent = input.files?.[0] ? `${input.files[0].name} (${(input.files[0].size / 1024 / 1024).toFixed(1)} MB)` : original;
+        });
+    });
+
+    // Kalau server mengembalikan error, fokuskan kolom pertama yang salah.
+    document.querySelector('[aria-invalid="true"]')?.focus();
+}
+
+/** Sidebar di HP: tombol menu membuka, overlay / tombol X / Escape menutup. */
+export function initSidebar() {
+    const bar = document.querySelector('[data-sidebar]');
+    if (!bar) return;
+    const overlay = document.querySelector('[data-sidebar-overlay]');
+    const openBtn = document.querySelector('[data-sidebar-open]');
+    const set = (open) => {
+        bar.classList.toggle('-translate-x-full', !open);
+        overlay.hidden = !open;
+        openBtn?.setAttribute('aria-expanded', open);
+        document.body.classList.toggle('overflow-hidden', open);
+    };
+    openBtn?.addEventListener('click', () => set(true));
+    document.querySelector('[data-sidebar-close]')?.addEventListener('click', () => set(false));
+    overlay?.addEventListener('click', () => set(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+}

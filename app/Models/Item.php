@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Support\Icon;
 use Illuminate\Support\Facades\Storage;
 
 class Item extends Model
@@ -25,7 +26,7 @@ class Item extends Model
     public const KATEGORI = ['Elektronik', 'Dokumen atau Kartu', 'Aksesoris', 'Barang Pribadi', 'Lainnya'];
 
     protected $fillable = [
-        'user_id', 'jenis', 'nama', 'kategori', 'tanggal', 'lokasi',
+        'user_id', 'jenis', 'nama', 'kategori', 'tanggal', 'lokasi', 'posisi_barang',
         'deskripsi', 'foto', 'ciri_rahasia', 'status', 'alasan_penolakan',
     ];
 
@@ -49,6 +50,28 @@ class Item extends Model
     protected function tanggalLabel(): Attribute
     {
         return Attribute::get(fn () => $this->tanggal?->translatedFormat('j F Y'));
+    }
+
+    /** Warna latar ikon barang di kartu (bergiliran supaya katalog tidak monoton). */
+    public const TONES = [
+        'from-[#dff3ec] to-[#f0faf6]', 'from-[#e1ebf8] to-[#f2f6fc]', 'from-[#f6ead6] to-[#fdf6ea]',
+        'from-[#e8e3f7] to-[#f5f2fc]', 'from-[#f8e2da] to-[#fdf2ec]', 'from-[#dcefed] to-[#eff5f7]',
+    ];
+
+    protected function ikon(): Attribute
+    {
+        return Attribute::get(fn () => Icon::forItem($this->nama ?? '', $this->kategori ?? ''));
+    }
+
+    protected function tone(): Attribute
+    {
+        return Attribute::get(fn () => self::TONES[($this->id ?? 0) % count(self::TONES)]);
+    }
+
+    /** Contoh: "21 Okt 2026" (versi singkat untuk kartu). */
+    protected function tanggalPendek(): Attribute
+    {
+        return Attribute::get(fn () => $this->tanggal?->translatedFormat('j M Y'));
     }
 
     protected function fotoUrl(): Attribute

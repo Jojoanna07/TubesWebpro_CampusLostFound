@@ -1,4 +1,4 @@
-import { api, badge, esc, errorBox, flash, loading } from '../lib/ui';
+import { api, badge, emptyState, errorBox, esc, flash, icon, loading } from '../lib/ui';
 
 /*
  * Dashboard admin (client-side rendering):
@@ -7,74 +7,106 @@ import { api, badge, esc, errorBox, flash, loading } from '../lib/ui';
  *   lalu dashboard dirender ulang tanpa reload halaman.
  */
 
+const STAT_ICONS = ['file', 'bag', 'check', 'shield'];
+
 function rejectForm(url, label) {
     return `
-<form data-action="${esc(url)}" data-needs-reason class="mt-2 flex items-center justify-end gap-2">
-    <input name="alasan" required maxlength="500" placeholder="Alasan penolakan" aria-label="Alasan penolakan ${esc(label)}" class="input w-44 py-1 text-xs">
-    <button class="btn-danger">Tolak</button>
+<form data-action="${esc(url)}" data-needs-reason class="flex gap-2">
+    <input name="alasan" required maxlength="500" placeholder="Alasan penolakan" aria-label="Alasan penolakan ${esc(label)}" class="input py-2 text-xs">
+    <button class="btn-danger btn-sm shrink-0">Tolak</button>
 </form>`;
 }
 
 function actionButton(url, cls, text) {
-    return `<form data-action="${esc(url)}" class="mb-2 inline"><button class="${cls}">${text}</button></form>`;
+    return `<form data-action="${esc(url)}"><button class="${cls} w-full">${text}</button></form>`;
 }
 
-/** Form setujui klaim: admin wajib mengisi lokasi + jadwal pengambilan (serah terima lewat admin). */
-function pickupForm(url, label, p = null, button = 'Setujui') {
+/** Form serah terima: admin wajib mengisi lokasi + jadwal pengambilan. */
+function pickupForm(url, label, p = null, button = 'Setujui & kirim info pengambilan') {
     const v = (k) => esc(p?.[k] ?? '');
     return `
-<form data-action="${esc(url)}" data-fields class="mt-2 grid gap-1 text-left">
-    <input name="lokasi_pengambilan" required maxlength="150" value="${v('lokasi')}" placeholder="Lokasi ambil, mis. TULT lt. 6 ruang 6.04" aria-label="Lokasi pengambilan ${esc(label)}" class="input py-1 text-xs">
-    <input name="jadwal_pengambilan" required maxlength="100" value="${v('jadwal')}" placeholder="Jadwal, mis. Senin–Jumat 09.00–15.00" aria-label="Jadwal pengambilan ${esc(label)}" class="input py-1 text-xs">
-    <input name="kontak_pengambilan" maxlength="100" value="${v('kontak')}" placeholder="Kontak admin/pos (opsional)" aria-label="Kontak pengambilan ${esc(label)}" class="input py-1 text-xs">
-    <button class="btn-ok">${esc(button)}</button>
+<form data-action="${esc(url)}" data-fields class="space-y-2 rounded-input bg-canvas p-3">
+    <p class="text-xs font-bold text-ink">Info pengambilan untuk pengklaim</p>
+    <input name="lokasi_pengambilan" required maxlength="150" value="${v('lokasi')}" placeholder="Lokasi, mis. TULT lt. 6 ruang 6.04" aria-label="Lokasi pengambilan ${esc(label)}" class="input py-2 text-xs">
+    <input name="jadwal_pengambilan" required maxlength="100" value="${v('jadwal')}" placeholder="Jadwal, mis. Senin–Jumat 09.00–15.00" aria-label="Jadwal pengambilan ${esc(label)}" class="input py-2 text-xs">
+    <input name="kontak_pengambilan" maxlength="100" value="${v('kontak')}" placeholder="Kontak admin/pos (opsional)" aria-label="Kontak pengambilan ${esc(label)}" class="input py-2 text-xs">
+    <input name="catatan_pengambilan" maxlength="500" value="${v('catatan')}" placeholder="Catatan (opsional), mis. tanya petugas jaga" aria-label="Catatan pengambilan ${esc(label)}" class="input py-2 text-xs">
+    <button class="btn-ok w-full">${esc(button)}</button>
 </form>`;
 }
 
-function pickupInfo(p) {
-    if (!p) return '';
-    return `<p class="mt-1 text-xs">Ambil di <b>${esc(p.lokasi)}</b>, ${esc(p.jadwal)}${p.kontak ? ` · ${esc(p.kontak)}` : ''}</p>`;
+function thumb(r) {
+    return `<div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-input bg-linear-to-br ${esc(r.tone)}">${icon(r.ikon, 'h-7 w-7 text-primary')}</div>`;
 }
 
 function renderStats(stats) {
-    return stats.map((s) => `
-<div class="rounded-2xl bg-white p-5"><p class="font-display text-3xl font-bold italic">${esc(s.value)}</p><p class="text-sm">${esc(s.label)}</p></div>`).join('');
+    return stats.map((s, i) => `
+<div class="card">
+    <div class="flex items-center gap-3">${icon(STAT_ICONS[i] ?? 'grid', 'h-6 w-6 text-primary')}<p class="text-3xl font-extrabold">${esc(String(s.value).padStart(2, '0'))}</p></div>
+    <p class="mt-3 text-sm text-muted">${esc(s.label)}</p>
+</div>`).join('');
 }
 
 function renderPending(rows) {
-    if (!rows.length) return '<tr><td colspan="5" class="py-8 text-center">Tidak ada laporan yang menunggu verifikasi.</td></tr>';
+    if (!rows.length) return `<div class="lg:col-span-2">${emptyState('Semua laporan sudah diperiksa', 'Laporan baru akan muncul di sini dan kamu akan mendapat notifikasi.')}</div>`;
     return rows.map((p) => `
-<tr class="border-b border-neutral-200 align-top">
-    <td class="py-3"><a href="${esc(p.url)}" class="font-semibold hover:underline">${esc(p.nama)}</a><p class="text-xs">${esc(p.tanggal_label)}</p></td>
-    <td>${badge(p.jenis)}</td>
-    <td>${esc(p.pelapor)}</td>
-    <td>${esc(p.ciri_rahasia || '-')}</td>
-    <td class="whitespace-nowrap text-right">
+<article class="card space-y-4">
+    <div class="flex gap-4">
+        ${thumb(p)}
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <a href="${esc(p.url)}" class="font-extrabold hover:text-primary">${esc(p.nama)}</a>${badge(p.jenis)}
+            </div>
+            <p class="mt-1 text-xs text-muted">${esc(p.kategori)} · ${esc(p.lokasi)} · ${esc(p.tanggal_label)}</p>
+            <p class="mt-1 text-xs text-muted">Pelapor: ${esc(p.pelapor)}</p>
+        </div>
+    </div>
+    <dl class="grid gap-1 rounded-input bg-canvas p-3 text-xs">
+        <dt class="font-bold">Ciri rahasia</dt><dd class="text-muted">${esc(p.ciri_rahasia || '-')}</dd>
+        ${p.posisi_barang ? `<dt class="mt-2 font-bold">Posisi barang sekarang</dt><dd class="text-muted">${esc(p.posisi_barang)}</dd>` : ''}
+    </dl>
+    <div class="grid gap-2 sm:grid-cols-[auto_1fr]">
         ${actionButton(p.verifikasi_url, 'btn-ok', 'Verifikasi')}
         ${rejectForm(p.tolak_url, p.nama)}
-    </td>
-</tr>`).join('');
+    </div>
+</article>`).join('');
 }
 
 function renderClaims(rows) {
-    if (!rows.length) return '<tr><td colspan="4" class="py-8 text-center">Tidak ada klaim yang perlu diperiksa.</td></tr>';
-    return rows.map((c) => `
-<tr class="border-b border-neutral-200 align-top">
-    <td class="py-3">
-        <p class="font-semibold">${esc(c.barang)}</p>
-        <p class="text-xs">Ciri rahasia pelapor: ${esc(c.ciri_rahasia || '-')}</p>
-    </td>
-    <td>${esc(c.pengklaim)}${c.no_hp ? `<p class="text-xs">HP: ${esc(c.no_hp)}</p>` : ''}</td>
-    <td>${esc(c.bukti_teks)}
-        <a href="${esc(c.bukti_url)}" target="_blank" rel="noopener" class="mt-1 block text-xs font-bold underline">Lihat foto bukti</a></td>
-    <td class="whitespace-nowrap text-right">
-        ${c.status === 'menunggu'
-            ? pickupForm(c.setujui_url, c.barang) + rejectForm(c.tolak_url, c.barang)
-            : badge('disetujui', 'mb-2') + pickupInfo(c.pengambilan)
-              + actionButton(c.kembalikan_url, 'btn-primary', 'Konfirmasi pengembalian')
-              + `<details class="text-left"><summary class="cursor-pointer text-xs font-bold underline">Ubah info pengambilan</summary>${pickupForm(c.pengambilan_url, c.barang, c.pengambilan, 'Simpan')}</details>`}
-    </td>
-</tr>`).join('');
+    if (!rows.length) return `<div class="lg:col-span-2">${emptyState('Tidak ada klaim yang perlu diproses', 'Klaim baru akan muncul di sini.')}</div>`;
+    return rows.map((c) => {
+        const approved = c.status === 'disetujui';
+        const info = c.pengambilan;
+        return `
+<article class="card space-y-4">
+    <div class="flex gap-4">
+        ${thumb(c)}
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-extrabold">${esc(c.barang)}</p>${badge(approved ? 'disetujui' : 'peninjauan')}
+            </div>
+            <p class="mt-1 text-xs text-muted">Pengklaim: ${esc(c.pengklaim)}</p>
+        </div>
+    </div>
+    <dl class="grid gap-1 rounded-input bg-canvas p-3 text-xs">
+        <dt class="font-bold">Nama pemilik</dt><dd class="text-muted">${esc(c.nama_pemilik || '-')}</dd>
+        <dt class="mt-2 font-bold">Ciri khusus dari pengklaim</dt><dd class="text-muted">${esc(c.bukti_teks)}</dd>
+        <dt class="mt-2 font-bold">Ciri rahasia dari penemu</dt><dd class="text-muted">${esc(c.ciri_rahasia || '-')}</dd>
+        <dt class="mt-2 font-bold">Kontak pengklaim</dt><dd class="text-muted">${esc(c.kontak || c.no_hp || '-')}</dd>
+        ${c.posisi_barang ? `<dt class="mt-2 font-bold">Posisi barang sekarang</dt><dd class="text-muted">${esc(c.posisi_barang)}</dd>` : ''}
+        ${c.ada_foto ? `<dd class="mt-2"><a href="${esc(c.bukti_url)}" target="_blank" rel="noopener" class="font-bold text-primary underline">Lihat foto bukti</a></dd>` : ''}
+    </dl>
+    ${approved
+        ? `<div class="rounded-input border border-primary/30 bg-mint p-3 text-xs">
+               <p class="font-bold text-primary">Info pengambilan terkirim</p>
+               <p class="mt-1">${info ? `${esc(info.lokasi)} · ${esc(info.jadwal)}${info.kontak ? ` · ${esc(info.kontak)}` : ''}` : '-'}</p>
+           </div>
+           ${actionButton(c.kembalikan_url, 'btn-primary', 'Konfirmasi barang sudah diambil')}
+           <details><summary class="cursor-pointer text-xs font-bold text-primary">Ubah info pengambilan</summary><div class="mt-2">${pickupForm(c.pengambilan_url, c.barang, info, 'Simpan & kirim ulang')}</div></details>
+           ${rejectForm(c.tolak_url, c.barang)}`
+        : `${pickupForm(c.setujui_url, c.barang)}${rejectForm(c.tolak_url, c.barang)}`}
+</article>`;
+    }).join('');
 }
 
 export function initAdmin(root) {
@@ -90,7 +122,7 @@ export function initAdmin(root) {
             claims.innerHTML = renderClaims(data.claims);
             root.removeAttribute('aria-busy');
         } catch (e) {
-            errorBox(stats, e.message);
+            errorBox(stats, e.message, load);
         }
     }
 
@@ -99,6 +131,7 @@ export function initAdmin(root) {
         const form = e.target.closest('form[data-action]');
         if (!form) return;
         e.preventDefault();
+        if (!form.reportValidity()) return;
 
         let body;
         if (form.hasAttribute('data-needs-reason')) body = { alasan: form.alasan.value };
@@ -115,7 +148,8 @@ export function initAdmin(root) {
     });
 
     root.setAttribute('aria-busy', 'true');
-    [pending, claims].forEach((el) => { el.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-neutral-500">Memuat data…</td></tr>'; });
+    loading(pending);
+    loading(claims);
     loading(stats);
     load();
 }

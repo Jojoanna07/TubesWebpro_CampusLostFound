@@ -1,28 +1,28 @@
-import { api, esc, errorBox, flash, loading } from '../lib/ui';
+import { api, emptyState, esc, errorBox, flash, icon, loading } from '../lib/ui';
 import { setNotifCount } from '../lib/notif';
 
 /* Halaman Notifikasi: daftar dari GET /api/notifikasi, dirender di browser. */
 
 const TONE = {
-    sukses: 'border-green-300 bg-green-50',
-    gagal: 'border-red-300 bg-red-50',
-    info: 'border-neutral-200 bg-white',
+    sukses: ['bg-mint text-primary', 'check'],
+    gagal: ['bg-error-soft text-error', 'x'],
+    info: ['bg-canvas text-ink', 'bell'],
 };
 
 function renderItem(n) {
-    const unreadDot = n.dibaca
-        ? ''
-        : '<span class="mr-2 inline-block h-2 w-2 rounded-full bg-red-600" aria-hidden="true"></span><span class="sr-only">Belum dibaca: </span>';
-
+    const [tone, ic] = TONE[n.tone] ?? TONE.info;
     return `
 <li>
     <a href="${esc(n.url || '#')}" data-id="${esc(n.id)}"
-       class="block rounded-xl border px-4 py-3 hover:shadow-sm ${TONE[n.tone] ?? TONE.info} ${n.dibaca ? 'opacity-70' : ''}">
-        <div class="flex items-start justify-between gap-3">
-            <p class="font-semibold">${unreadDot}${esc(n.judul)}</p>
-            <span class="shrink-0 text-xs">${esc(n.waktu)}</span>
-        </div>
-        <p class="mt-1 text-sm">${esc(n.pesan)}</p>
+       class="flex gap-4 rounded-input border px-4 py-4 transition hover:border-primary ${n.dibaca ? 'border-line/70 bg-white' : 'border-primary/30 bg-mint/30'}">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone}">${icon(ic, 'h-5 w-5')}</span>
+        <span class="min-w-0 flex-1">
+            <span class="flex items-start justify-between gap-3">
+                <span class="font-bold">${n.dibaca ? '' : '<span class="mr-2 inline-block h-2 w-2 rounded-full bg-[#e5364a]" aria-hidden="true"></span><span class="sr-only">Belum dibaca: </span>'}${esc(n.judul)}</span>
+                <span class="shrink-0 text-xs text-muted">${esc(n.waktu)}</span>
+            </span>
+            <span class="mt-1 block text-sm text-muted">${esc(n.pesan)}</span>
+        </span>
     </a>
 </li>`;
 }
@@ -41,7 +41,7 @@ export async function initNotifikasi(root) {
             if (readAll) readAll.hidden = unread_count === 0;
             list.innerHTML = data.length
                 ? `<ul class="space-y-3">${data.map(renderItem).join('')}</ul>`
-                : '<p class="py-8 text-center text-sm">Belum ada notifikasi.</p>';
+                : emptyState('Belum ada notifikasi', 'Kabar tentang laporan dan klaim akan muncul di sini.');
         } catch (e) {
             errorBox(list, e.message);
         }
