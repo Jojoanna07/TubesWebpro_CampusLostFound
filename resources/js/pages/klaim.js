@@ -17,7 +17,15 @@ export async function initKlaim(root) {
             <td>${esc(c.tanggal_label)}</td>
             <td>${badge(c.status)}
                 ${c.status === 'ditolak' && c.alasan_penolakan ? `<p class="mt-1 text-xs text-red-700">Alasan: ${esc(c.alasan_penolakan)}</p>` : ''}</td>
-            <td class="text-right text-xs">${c.status === 'disetujui' ? 'Hubungi admin untuk pengambilan barang' : ''}</td>
+            <td class="text-xs">${c.pengambilan ? `
+                <div class="rounded-lg bg-green-50 p-2">
+                    <p class="font-bold">Ambil barang di:</p>
+                    <p>${esc(c.pengambilan.lokasi)}</p>
+                    <p>${esc(c.pengambilan.jadwal)}</p>
+                    ${c.pengambilan.kontak ? `<p>Kontak: ${esc(c.pengambilan.kontak)}</p>` : ''}
+                    ${c.pengambilan.catatan ? `<p>${esc(c.pengambilan.catatan)}</p>` : ''}
+                    <p class="mt-1 italic">Bawa KTM untuk verifikasi.</p>
+                </div>` : ''}</td>
         </tr>`).join('')}
     </tbody>
 </table>`

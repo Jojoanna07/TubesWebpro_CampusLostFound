@@ -22,6 +22,8 @@ class ClaimResource extends JsonResource
             // "dikembalikan" kalau barang sudah diserahkan, selain itu status klaim.
             'status' => $this->dikembalikan_at ? 'dikembalikan' : $this->status,
             'alasan_penolakan' => $this->alasan_penolakan,
+            // Lokasi/jadwal/kontak pengambilan, hanya untuk klaim yang disetujui.
+            'pengambilan' => $this->status === 'disetujui' ? $this->pengambilan() : null,
         ];
     }
 }

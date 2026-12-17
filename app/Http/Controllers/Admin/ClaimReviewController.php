@@ -17,10 +17,23 @@ class ClaimReviewController extends Controller
 {
     private const ALASAN_SUDAH_DIKEMBALIKAN = 'Barang sudah dikembalikan kepada pemiliknya.';
 
+    /** Aturan validasi info serah terima (lokasi/jadwal wajib, kontak/catatan opsional). */
+    private const ATURAN_PENGAMBILAN = [
+        'lokasi_pengambilan' => ['required', 'string', 'max:150'],
+        'jadwal_pengambilan' => ['required', 'string', 'max:100'],
+        'kontak_pengambilan' => ['nullable', 'string', 'max:100'],
+        'catatan_pengambilan' => ['nullable', 'string', 'max:500'],
+    ];
+
     public function approve(Request $request, Claim $claim): JsonResponse|RedirectResponse
     {
+        $ambil = $request->validate(self::ATURAN_PENGAMBILAN, [
+            'lokasi_pengambilan.required' => 'Isi lokasi pengambilan barang (mis. TULT lantai 6, ruang 6.04).',
+            'jadwal_pengambilan.required' => 'Isi jadwal pengambilan (mis. Senin–Jumat 09.00–15.00).',
+        ]);
+
         // Notifikasi dikirim SETELAH transaksi selesai, supaya tidak terkirim kalau proses gagal.
-        [$error, $locked] = DB::transaction(function () use ($claim) {
+        [$error, $locked] = DB::transaction(function () use ($claim, $ambil) {
             $locked = Claim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== Claim::STATUS_MENUNGGU) {
@@ -38,7 +51,7 @@ class ClaimReviewController extends Controller
                 return ['Barang ini sudah punya klaim yang disetujui.', null];
             }
 
-            $locked->update(['status' => Claim::STATUS_DISETUJUI, 'alasan_penolakan' => null]);
+            $locked->update(['status' => Claim::STATUS_DISETUJUI, 'alasan_penolakan' => null] + $ambil);
 
             return [null, $locked];
         });
@@ -47,10 +60,29 @@ class ClaimReviewController extends Controller
             return $this->respond($request, $error, false);
         }
 
-        $locked->loadMissing('item', 'pengklaim');
+        $locked->loadMissing('item.pelapor', 'pengklaim');
         $locked->pengklaim->notify(StatusUpdated::klaimDisetujui($locked));
+        if ($locked->item->jenis === Item::JENIS_DITEMUKAN) {
+            $locked->item->pelapor->notify(StatusUpdated::temuanDiklaim($locked));
+        }
 
-        return $this->respond($request, 'Klaim disetujui. Hubungi pengklaim untuk pengambilan barang.');
+        return $this->respond($request, 'Klaim disetujui. Info pengambilan sudah dikirim ke pengklaim.');
+    }
+
+    /** Ubah info serah terima untuk klaim yang sudah disetujui tapi barangnya belum diambil. */
+    public function updatePickup(Request $request, Claim $claim): JsonResponse|RedirectResponse
+    {
+        $ambil = $request->validate(self::ATURAN_PENGAMBILAN);
+
+        if ($claim->status !== Claim::STATUS_DISETUJUI || $claim->dikembalikan_at) {
+            return $this->respond($request, 'Info pengambilan hanya bisa diubah untuk klaim yang disetujui.', false);
+        }
+
+        $claim->update($ambil);
+        $claim->loadMissing('item', 'pengklaim');
+        $claim->pengklaim->notify(StatusUpdated::pengambilanDiubah($claim));
+
+        return $this->respond($request, 'Info pengambilan diperbarui dan dikirim ke pengklaim.');
     }
 
     public function reject(Request $request, Claim $claim): JsonResponse|RedirectResponse
@@ -108,8 +140,11 @@ class ClaimReviewController extends Controller
             return $this->respond($request, $error, false);
         }
 
-        $locked->loadMissing('item', 'pengklaim');
+        $locked->loadMissing('item.pelapor', 'pengklaim');
         $locked->pengklaim->notify(StatusUpdated::barangDikembalikan($locked));
+        if ($locked->item->jenis === Item::JENIS_DITEMUKAN) {
+            $locked->item->pelapor->notify(StatusUpdated::temuanDikembalikan($locked));
+        }
 
         // Pengklaim lain yang otomatis ditolak juga perlu tahu.
         foreach ($otherClaims as $other) {

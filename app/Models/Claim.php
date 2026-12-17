@@ -17,6 +17,7 @@ class Claim extends Model
 
     protected $fillable = [
         'item_id', 'user_id', 'bukti_teks', 'bukti_foto', 'status', 'alasan_penolakan', 'dikembalikan_at',
+        'lokasi_pengambilan', 'jadwal_pengambilan', 'kontak_pengambilan', 'catatan_pengambilan',
     ];
 
     protected function casts(): array
@@ -27,6 +28,21 @@ class Claim extends Model
     protected function tanggalLabel(): Attribute
     {
         return Attribute::get(fn () => $this->created_at?->translatedFormat('j F Y'));
+    }
+
+    /** Info serah terima untuk pengklaim (null kalau belum diisi admin). */
+    public function pengambilan(): ?array
+    {
+        if (! $this->lokasi_pengambilan) {
+            return null;
+        }
+
+        return [
+            'lokasi' => $this->lokasi_pengambilan,
+            'jadwal' => $this->jadwal_pengambilan,
+            'kontak' => $this->kontak_pengambilan,
+            'catatan' => $this->catatan_pengambilan,
+        ];
     }
 
     public function item(): BelongsTo

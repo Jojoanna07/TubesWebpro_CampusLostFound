@@ -50,6 +50,9 @@ class AdminDashboardController extends Controller
                 'setujui_url' => route('admin.klaim.setujui', $c),
                 'tolak_url' => route('admin.klaim.tolak', $c),
                 'kembalikan_url' => route('admin.klaim.kembalikan', $c),
+                'pengambilan' => $c->pengambilan(),
+                'pengambilan_url' => route('admin.klaim.pengambilan', $c),
+                'no_hp' => $c->pengklaim->no_hp,
             ]),
         ]);
     }

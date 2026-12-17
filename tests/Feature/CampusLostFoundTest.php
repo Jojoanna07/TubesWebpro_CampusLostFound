@@ -290,11 +290,11 @@ class CampusLostFoundTest extends TestCase
         $c2 = Claim::factory()->for($item)->create();
 
         $this->actingAs($admin)->post(route('admin.klaim.kembalikan', $c1))->assertSessionHas('error'); // belum disetujui
-        $this->actingAs($admin)->post(route('admin.klaim.setujui', $c1));
+        $this->actingAs($admin)->post(route('admin.klaim.setujui', $c1), ['lokasi_pengambilan' => 'TULT lantai 6', 'jadwal_pengambilan' => 'Senin 10.00']);
         $this->assertSame('disetujui', $c1->fresh()->status);
 
         // klaim kedua tidak boleh ikut disetujui
-        $this->actingAs($admin)->post(route('admin.klaim.setujui', $c2))->assertSessionHas('error');
+        $this->actingAs($admin)->post(route('admin.klaim.setujui', $c2), ['lokasi_pengambilan' => 'TULT lantai 6', 'jadwal_pengambilan' => 'Senin 10.00'])->assertSessionHas('error');
         $this->assertSame('menunggu', $c2->fresh()->status);
 
         $this->actingAs($admin)->post(route('admin.klaim.kembalikan', $c1));

@@ -23,6 +23,9 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Notifikasi: mahasiswa DAN admin, masing-masing hanya melihat notifikasi miliknya sendiri.
+Route::view('/notifikasi', 'notifikasi.index')->middleware('auth')->name('notifikasi.index');
+
 /* ---------- Area mahasiswa ---------- */
 Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::view('/dashboard', 'dashboard')->name('dashboard');
@@ -30,8 +33,6 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::view('/laporan', 'items.create')->name('laporan.create');
     Route::post('/laporan', [ItemController::class, 'store'])->name('laporan.store');
     Route::get('/status-laporan', [ItemController::class, 'status'])->name('status.index');
-
-    Route::view('/notifikasi', 'notifikasi.index')->name('notifikasi.index');
 
     Route::get('/klaim', [ClaimController::class, 'index'])->name('klaim.index');
     Route::get('/klaim/ajukan/{item}', [ClaimController::class, 'create'])->name('klaim.create');
@@ -47,6 +48,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::post('/klaim/{claim}/setujui', [Admin\ClaimReviewController::class, 'approve'])->name('klaim.setujui');
     Route::post('/klaim/{claim}/tolak', [Admin\ClaimReviewController::class, 'reject'])->name('klaim.tolak');
+    Route::post('/klaim/{claim}/pengambilan', [Admin\ClaimReviewController::class, 'updatePickup'])->name('klaim.pengambilan');
     Route::post('/klaim/{claim}/kembalikan', [Admin\ClaimReviewController::class, 'markReturned'])->name('klaim.kembalikan');
     Route::get('/klaim/{claim}/bukti', [Admin\ClaimReviewController::class, 'proof'])->name('klaim.bukti');
 });

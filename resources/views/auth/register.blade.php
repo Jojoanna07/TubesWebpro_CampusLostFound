@@ -7,6 +7,7 @@
     <h2 class="text-lg">Formulir registrasi</h2>
     <x-field label="Nama Lengkap" name="name" placeholder="Masukkan nama lengkap" />
     <x-field label="NIM" name="nim" placeholder="Masukkan NIM" />
+    <x-field label="No. HP / WhatsApp (opsional)" name="no_hp" type="tel" placeholder="08xxxxxxxxxx" :required="false" />
     <x-field label="Email" name="email" type="email" placeholder="Masukkan email" />
     <x-field label="Password" name="password" type="password" placeholder="Masukkan password" />
     <x-field label="Konfirmasi Password" name="password_confirmation" type="password" placeholder="Masukkan ulang password" />

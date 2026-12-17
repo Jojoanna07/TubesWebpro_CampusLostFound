@@ -71,9 +71,19 @@ class StatusUpdated extends Notification
     {
         return new self(
             'Klaim disetujui',
-            "Klaim kamu untuk \"{$claim->item->nama}\" disetujui. Admin akan menghubungimu untuk pengambilan barang.",
+            "Klaim kamu untuk \"{$claim->item->nama}\" disetujui. ".self::infoAmbil($claim),
             route('klaim.index', [], false),
             self::TONE_SUKSES,
+        );
+    }
+
+    public static function pengambilanDiubah(Claim $claim): self
+    {
+        return new self(
+            'Info pengambilan diperbarui',
+            "Info pengambilan \"{$claim->item->nama}\" diubah admin. ".self::infoAmbil($claim),
+            route('klaim.index', [], false),
+            self::TONE_INFO,
         );
     }
 
@@ -95,5 +105,62 @@ class StatusUpdated extends Notification
             route('klaim.index', [], false),
             self::TONE_SUKSES,
         );
+    }
+
+    /* ---------- Untuk penemu (pelapor barang temuan) ---------- */
+
+    public static function temuanDiklaim(Claim $claim): self
+    {
+        return new self(
+            'Barang temuanmu akan diambil pemiliknya',
+            "Klaim atas \"{$claim->item->nama}\" sudah disetujui admin. Kamu tidak perlu bertemu pemiliknya. "
+                ."Kalau barang masih kamu simpan, titipkan ke {$claim->lokasi_pengambilan} sebelum {$claim->jadwal_pengambilan}.",
+            route('status.index', [], false),
+            self::TONE_INFO,
+        );
+    }
+
+    public static function temuanDikembalikan(Claim $claim): self
+    {
+        return new self(
+            'Barang temuanmu sudah kembali',
+            "\"{$claim->item->nama}\" sudah diambil pemiliknya. Terima kasih sudah melapor!",
+            route('status.index', [], false),
+            self::TONE_SUKSES,
+        );
+    }
+
+    /* ---------- Untuk admin ---------- */
+
+    public static function laporanBaru(Item $item): self
+    {
+        $jenis = $item->jenis === Item::JENIS_HILANG ? 'barang hilang' : 'barang ditemukan';
+
+        return new self(
+            'Laporan baru menunggu verifikasi',
+            "{$item->pelapor->name} melaporkan {$jenis}: \"{$item->nama}\" di {$item->lokasi}.",
+            route('admin.dashboard', [], false).'#laporan',
+            self::TONE_INFO,
+        );
+    }
+
+    public static function klaimBaru(Claim $claim): self
+    {
+        return new self(
+            'Klaim baru menunggu pemeriksaan',
+            "{$claim->pengklaim->name} mengklaim \"{$claim->item->nama}\".",
+            route('admin.dashboard', [], false).'#klaim',
+            self::TONE_INFO,
+        );
+    }
+
+    private static function infoAmbil(Claim $claim): string
+    {
+        $teks = "Ambil di {$claim->lokasi_pengambilan}, {$claim->jadwal_pengambilan}.";
+        if ($claim->kontak_pengambilan) {
+            $teks .= " Kontak: {$claim->kontak_pengambilan}.";
+        }
+
+        return $teks.' Bawa KTM untuk verifikasi.';
     }
 }

@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Claim;
 use App\Models\Item;
+use App\Models\User;
+use App\Notifications\StatusUpdated;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,12 +45,14 @@ class ClaimController extends Controller
         // Bukti kepemilikan disimpan di disk privat (bukan /storage publik).
         $path = $request->file('bukti_foto')->store('bukti-klaim', 'local');
 
-        $item->claims()->create([
+        $claim = $item->claims()->create([
             'user_id' => $request->user()->id,
             'bukti_teks' => $data['bukti_teks'],
             'bukti_foto' => $path,
             'status' => Claim::STATUS_MENUNGGU,
         ]);
+
+        Notification::send(User::admins(), StatusUpdated::klaimBaru($claim->load('item', 'pengklaim')));
 
         return redirect()->route('klaim.index')
             ->with('status', 'Klaim terkirim dan menunggu pemeriksaan admin.');
