@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class]);
+        $middleware->trustProxies(at: '*'); // Railway: link & aset pakai https
 
         // User yang sudah login & membuka /login atau /registrasi diarahkan ke dashboard sesuai role.
         $middleware->redirectUsersTo(fn () => auth()->user()?->isAdmin()
