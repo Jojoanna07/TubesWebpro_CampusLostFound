@@ -68,11 +68,12 @@ export function initForms() {
 
         form.addEventListener('focusout', (e) => {
             const el = e.target;
-            if (!el.name || el.type === 'radio') return;
+            if (!el.name || el.type === 'radio' || el.closest('[data-upload]')) return;
             show(el, form, message(el, form));
         });
         form.addEventListener('change', (e) => {
             const el = e.target;
+            if (el.closest('[data-upload]')) return; // diatur initUploads()
             if (el.type === 'radio' || el.type === 'file' || el.tagName === 'SELECT') show(el, form, message(el, form));
         });
 
@@ -81,6 +82,7 @@ export function initForms() {
             const seen = new Set();
             for (const el of fields()) {
                 if (el.type === 'radio' && seen.has(el.name)) continue;
+                if (el.closest('[data-upload]')) continue; // foto tidak valid sudah dibatalkan saat dipilih
                 seen.add(el.name);
                 const msg = message(el, form);
                 show(el, form, msg);
@@ -108,18 +110,75 @@ export function initForms() {
         });
     });
 
-    // Nama file yang dipilih tampil di kotak unggah.
-    document.querySelectorAll('input[type=file]').forEach((input) => {
-        const label = document.querySelector(`label[for="${input.id}"] [data-file-name]`);
-        if (!label) return;
-        const original = label.textContent;
-        input.addEventListener('change', () => {
-            label.textContent = input.files?.[0] ? `${input.files[0].name} (${(input.files[0].size / 1024 / 1024).toFixed(1)} MB)` : original;
-        });
-    });
+    initUploads();
 
     // Kalau server mengembalikan error, fokuskan kolom pertama yang salah.
     document.querySelector('[aria-invalid="true"]')?.focus();
+}
+
+/**
+ * Kotak unggah foto (components/upload.blade.php):
+ * - foto yang terlalu besar atau formatnya salah langsung DIBATALKAN (input dikosongkan),
+ *   jadi tidak ikut terkirim; pesan errornya tetap tampil
+ * - foto yang valid tampil sebagai pratinjau + nama file, dengan tombol X merah untuk menghapusnya
+ */
+const ukuran = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+
+function initUploads() {
+    document.querySelectorAll('[data-upload]').forEach((wrap) => {
+        const input = wrap.querySelector('input[type=file]');
+        const name = wrap.querySelector('[data-file-name]');
+        const thumb = wrap.querySelector('[data-upload-thumb]');
+        const box = wrap.querySelector('[data-upload-box]');
+        const clear = wrap.querySelector('[data-upload-clear]');
+        const error = wrap.querySelector(`[data-error-for="${input.name}"]`);
+        const original = { name: name.textContent, thumb: thumb.innerHTML };
+        let previewUrl = null;
+
+        const setError = (msg) => {
+            error.textContent = msg;
+            error.hidden = !msg;
+            box.classList.toggle('border-error', Boolean(msg));
+            box.classList.toggle('bg-error-soft', Boolean(msg));
+            wrap.querySelectorAll('.field-error:not([data-error-for])').forEach((p) => { p.hidden = true; });
+        };
+        const reset = () => {
+            input.value = '';
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+            name.textContent = original.name;
+            thumb.innerHTML = original.thumb;
+            clear.hidden = true;
+        };
+
+        input.addEventListener('change', () => {
+            const file = input.files?.[0];
+            if (!file) { reset(); return; }
+            const max = Number(input.dataset.maxMb || 0);
+            let msg = '';
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type)) msg = `"${file.name}" bukan foto JPG, PNG, atau WEBP. Pilih foto lain.`;
+            else if (max && file.size > max * 1024 * 1024) {
+                msg = `Ukuran "${file.name}" ${ukuran(file.size)}, melebihi ${max} MB. Foto dibatalkan, pilih foto yang lebih kecil.`;
+            }
+            if (msg) {
+                reset();
+                setError(msg);
+                return;
+            }
+            setError('');
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            thumb.innerHTML = `<img src="${previewUrl}" alt="" class="h-full w-full object-cover">`;
+            name.textContent = `${file.name} (${ukuran(file.size)})`;
+            clear.hidden = false;
+        });
+
+        clear.addEventListener('click', () => {
+            reset();
+            setError('');
+            input.focus();
+        });
+    });
 }
 
 /** Sidebar di HP: tombol menu membuka, overlay / tombol X / Escape menutup. */

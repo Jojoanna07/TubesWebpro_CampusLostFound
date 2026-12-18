@@ -57,18 +57,7 @@
                  placeholder="Contoh: isi dompet atau tanda khusus" />
 
         {{-- Unggah foto --}}
-        <div>
-            <label for="foto" class="flex cursor-pointer items-start gap-4 rounded-input border border-dashed border-primary/50 bg-mint/40 p-5 hover:bg-mint/70 @error('foto') border-error bg-error-soft @enderror">
-                <x-icon name="upload" class="mt-0.5 h-6 w-6 text-primary" />
-                <span>
-                    <span class="block text-sm font-bold text-primary" data-file-name>Klik untuk unggah foto barang</span>
-                    <span class="mt-1 block text-xs text-muted">Opsional · JPG, PNG, atau WEBP · Maksimal 2 MB</span>
-                </span>
-            </label>
-            <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-max-mb="2">
-            @error('foto')<p class="field-error">{{ $message }}</p>@enderror
-            <p class="field-error" data-error-for="foto" hidden></p>
-        </div>
+        <x-upload name="foto" title="Klik untuk unggah foto barang" />
 
         <div class="grid gap-3 sm:grid-cols-[1.7fr_1fr]">
             <button class="btn-primary" data-loading-text="Mengirim laporan…">Kirim laporan</button>

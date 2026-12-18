@@ -30,12 +30,9 @@
                  value="{{ auth()->user()->no_hp ?: auth()->user()->email }}" />
 
         <div>
-            <label for="bukti_foto" class="label">Foto bukti kepemilikan <span class="font-normal text-muted">· Opsional</span></label>
-            <input id="bukti_foto" name="bukti_foto" type="file" accept="image/jpeg,image/png,image/webp" data-max-mb="2"
-                   class="input file:mr-3 file:rounded-md file:border-0 file:bg-mint file:px-3 file:py-1 file:text-xs file:font-bold file:text-primary @error('bukti_foto') input-error @enderror">
-            <p class="hint">Contoh: foto lama kamu dengan barang ini, atau nota pembelian. Maksimal 2 MB.</p>
-            @error('bukti_foto')<p class="field-error">{{ $message }}</p>@enderror
-            <p class="field-error" data-error-for="bukti_foto" hidden></p>
+            <p class="label">Foto bukti kepemilikan <span class="font-normal text-muted">· Opsional</span></p>
+            <x-upload name="bukti_foto" title="Klik untuk unggah foto bukti"
+                      hint="Mis. foto lama kamu dengan barang ini, atau nota pembelian · JPG, PNG, WEBP · Maks. 2 MB" />
         </div>
 
         <div class="rounded-card bg-mint p-5 text-sm text-primary">
