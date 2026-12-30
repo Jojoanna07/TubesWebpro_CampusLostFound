@@ -6,6 +6,7 @@
  * 1. Tempel seluruh kode ini, simpan, lalu jalankan fungsi `siapkan` satu kali dan beri izin.
  *    Kode rahasianya muncul di Execution log. Jangan dibagikan; isi langsung ke Railway.
  * 2. Deploy > New deployment > Web app, "Execute as: Me", "Who has access: Anyone".
+ *    Kalau kode ini diubah lagi: Deploy > Manage deployments > Edit > New version (URL-nya tetap sama).
  * 3. Di Railway isi GMAIL_SCRIPT_URL (Web app URL) dan GMAIL_SCRIPT_SECRET (kode rahasia).
  */
 function siapkan() {
