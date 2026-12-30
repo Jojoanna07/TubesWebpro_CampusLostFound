@@ -9,7 +9,9 @@
         ['04', 'Kepemilikan', ['Buka barang ditemukan', 'Ajukan klaim + ciri khusus', 'Admin memeriksa', 'Lokasi & jadwal pengambilan dikirim']],
         ['05', 'Serah terima', ['Penemu menitipkan barang ke lokasi admin', 'Pemilik mengambil dengan KTM', 'Admin konfirmasi pengembalian', 'Status: Selesai']],
         ['06', 'Turunkan dari katalog (admin)', ['Buka detail barang atau dashboard admin', 'Turunkan + tulis alasan', 'Pelapor dapat notifikasi, klaim yang menunggu ditolak', 'Bisa ditampilkan lagi']],
-        ['07', 'Lupa password', ['Klik "Lupa password?" di halaman masuk', 'Admin (atau admin lain, kalau yang lupa admin) membuat link', 'Link dikirim ke WhatsApp atau email yang terdaftar', 'Buat password baru']],
+        ['07', 'Lupa password', \App\Mail\PesanAkun::aktif()
+            ? ['Klik "Lupa password?" di halaman masuk', 'Tulis email akunmu', 'Buka link yang dikirim ke email itu', 'Buat password baru']
+            : ['Klik "Lupa password?" di halaman masuk', 'Admin (atau admin lain, kalau yang lupa admin) membuat link', 'Link dikirim ke WhatsApp atau email yang terdaftar', 'Buat password baru']],
     ];
 @endphp
 <x-page-title eyebrow="Panduan penggunaan" title="Cara kerja Campus Lost & Found"

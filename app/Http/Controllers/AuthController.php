@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\KodeEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
@@ -18,21 +21,81 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::validate($credentials)) {
             return back()
                 ->withErrors(['email' => 'Email atau password salah.'])
                 ->onlyInput('email', 'remember');
         }
 
+        /** @var User $user */
+        $user = Auth::getLastAttempted();
+
+        // Admin dengan login dua langkah: password benar saja belum cukup.
+        if ($user->butuhKodeLogin()) {
+            if ($error = KodeEmail::kirim($user, KodeEmail::LOGIN, $request->boolean('remember'))) {
+                return back()->withErrors(['email' => $error])->onlyInput('email', 'remember');
+            }
+
+            return redirect()->route('login.kode');
+        }
+
+        return $this->masuk($request, $user, $request->boolean('remember'));
+    }
+
+    public function formKode(): View|RedirectResponse
+    {
+        $data = KodeEmail::menunggu(KodeEmail::LOGIN);
+        $user = $data ? User::find($data['user']) : null;
+        if (! $user) {
+            return redirect()->route('login');
+        }
+
+        return view('auth.kode-login', ['email' => Str::mask($user->email, '*', 2, max(1, strpos($user->email, '@') - 2))]);
+    }
+
+    public function cekKode(Request $request): RedirectResponse
+    {
+        $data = KodeEmail::menunggu(KodeEmail::LOGIN);
+        $user = $data ? User::find($data['user']) : null;
+        if (! $user) {
+            return redirect()->route('login')->with('error', 'Kodenya sudah kedaluwarsa. Masuk lagi untuk mendapat kode baru.');
+        }
+
+        $kode = $request->validate(['kode' => ['required', 'digits:6']])['kode'];
+        if (! KodeEmail::cocok(KodeEmail::LOGIN, $kode)) {
+            return KodeEmail::menunggu(KodeEmail::LOGIN)
+                ? back()->withErrors(['kode' => 'Kode salah. Cek lagi email terbaru.'])
+                : redirect()->route('login')->with('error', 'Kode salah terlalu sering. Masuk lagi untuk mendapat kode baru.');
+        }
+
+        return $this->masuk($request, $user, $data['ingat']);
+    }
+
+    public function kirimUlangKode(): RedirectResponse
+    {
+        $data = KodeEmail::menunggu(KodeEmail::LOGIN);
+        $user = $data ? User::find($data['user']) : null;
+        if (! $user) {
+            return redirect()->route('login')->with('error', 'Kodenya sudah kedaluwarsa. Masuk lagi untuk mendapat kode baru.');
+        }
+
+        $error = KodeEmail::kirim($user, KodeEmail::LOGIN, $data['ingat']);
+
+        return back()->with($error ? 'error' : 'status', $error ?? 'Kode baru sudah dikirim.');
+    }
+
+    private function masuk(Request $request, User $user, bool $ingat): RedirectResponse
+    {
+        Auth::login($user, $ingat);
         $request->session()->regenerate();
 
         // "Ingat saya": selain tetap login (cookie remember bawaan Laravel), emailnya diingat untuk login berikutnya.
-        $request->boolean('remember')
-            ? Cookie::queue('email_diingat', $credentials['email'], 60 * 24 * 365)
+        $ingat
+            ? Cookie::queue('email_diingat', $user->email, 60 * 24 * 365)
             : Cookie::queue(Cookie::forget('email_diingat'));
 
         return redirect()->intended(
-            Auth::user()->isAdmin() ? route('admin.dashboard') : route('dashboard')
+            $user->isAdmin() ? route('admin.dashboard') : route('dashboard')
         );
     }
 

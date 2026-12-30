@@ -25,7 +25,7 @@
 
     <div class="grid gap-5 sm:grid-cols-2">
         <x-field label="NIM" name="nim" placeholder="Contoh: 1301220001" inputmode="numeric" pattern="[0-9]{7,15}" title="NIM hanya angka, 7 sampai 15 digit." maxlength="15" :required="! config('campus.allow_admin_registration')" />
-        <x-field label="Email" name="email" type="email" placeholder="nama@email.com" autocomplete="email" />
+        <x-field label="Email" name="email" type="email" placeholder="nama@email.com" autocomplete="username" />
         <x-field label="Password" name="password" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="new-password" />
         <x-field label="Konfirmasi password" name="password_confirmation" type="password" placeholder="Ulangi password" data-match="password" autocomplete="new-password" />
     </div>

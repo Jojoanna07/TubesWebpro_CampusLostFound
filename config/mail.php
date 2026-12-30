@@ -70,6 +70,13 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
+        // Google Apps Script (docs/kirim-email.gs). Aktif otomatis kalau dua variabel ini terisi.
+        'gmail' => [
+            'transport' => 'gmail-script',
+            'script_url' => env('GMAIL_SCRIPT_URL'),
+            'rahasia' => env('GMAIL_SCRIPT_SECRET'),
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),

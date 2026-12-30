@@ -36,13 +36,17 @@ lalu buat database `campus_lostfound` dan jalankan `php artisan migrate:fresh --
 
 ### Akun demo (dari seeder)
 
+Hanya dibuat kalau database masih kosong, untuk mencoba di komputer sendiri. Untuk web live: daftarkan akun
+dengan email asli, jadikan admin lewat Kelola Pengguna, aktifkan login dua langkah di Akun Saya, lalu hapus akun
+admin demo. Email dan password asli jangan pernah ditulis di repo ini.
+
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | admin@campus.test | password |
 | Mahasiswa | mahasiswa@campus.test | password |
 | Mahasiswa | sari@campus.test | password |
 
-Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasiswa
+Akun admin dibuat lewat seeder atau tombol "Ubah peran" di Kelola Pengguna. Form registrasi selalu membuat akun mahasiswa
 (pilihan role hanya muncul kalau `ALLOW_ADMIN_REGISTRATION=true` di `.env`, untuk demo lokal).
 
 ## Pembaruan desain (Desember 2026)
@@ -59,6 +63,14 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
 - Turunkan dari katalog: admin bisa menurunkan barang yang sudah tampil (wajib alasan) dari halaman detail
   atau dashboard admin, lalu menampilkannya lagi. Pelapor mendapat notifikasi; klaim yang menunggu otomatis ditolak.
 
+## Layanan email
+
+Lupa password dan login dua langkah mengirim email lewat Google Apps Script (`docs/kirim-email.gs`), karena Railway
+paket Free memblokir SMTP. Gratis, 100 penerima per hari. Pasang script-nya di Gmail pengirim (langkahnya ada di
+file itu), lalu isi `GMAIL_SCRIPT_URL` dan `GMAIL_SCRIPT_SECRET` di Railway Variables. Selama belum diisi, lupa
+password dibantu admin dan login admin hanya memakai password. Kalau email bermasalah dan admin tidak bisa masuk,
+hapus sementara kedua variabel itu.
+
 ## Fitur
 
 | Fitur | Siapa | Keterangan |
@@ -69,8 +81,9 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
 | Laporan barang | mahasiswa | Hilang/ditemukan, foto opsional, ciri rahasia; status awal `menunggu` |
 | Status Laporan | mahasiswa | Laporan milik sendiri + alasan penolakan |
 | Klaim barang | mahasiswa | Hanya barang *ditemukan* yang terverifikasi, bukan milik sendiri, tidak ganda; wajib bukti teks + foto |
-| Lupa password | semua | User minta reset di `/lupa-password` → admin mendapat notifikasi → admin membuat link di Kelola Pengguna dan mengirimnya lewat WhatsApp/email. Link sekali pakai, berlaku 24 jam. Admin yang lupa password dibantu admin lain; kalau admin cuma satu, buat link dari server: `php artisan app:link-reset email@admin` |
+| Lupa password | semua | Link sekali pakai dikirim ke email akun itu sendiri (berlaku 1 jam). Tanpa layanan email, admin membuat link di Kelola Pengguna dan mengirimnya (berlaku 24 jam). Jalan terakhir dari server: `php artisan app:link-reset email@akun` |
 | Ingat saya | semua | Dicentang: tetap login walau sesi habis atau browser ditutup, dan emailnya terisi lagi setelah logout |
+| Login dua langkah | admin | Setelah password benar, admin memasukkan kode 6 angka dari email (berlaku 10 menit). Diaktifkan sendiri di Akun Saya |
 | Kelola pengguna | admin | `/admin/pengguna`: lihat semua akun, peran, waktu daftar, dan login terakhir; cari/filter, ubah peran, buat link reset password, hapus akun (beserta laporan dan klaimnya). Akun sendiri dan akun dengan serah terima yang belum selesai tidak bisa dihapus |
 | Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat), turunkan/tampilkan lagi barang di katalog |
 

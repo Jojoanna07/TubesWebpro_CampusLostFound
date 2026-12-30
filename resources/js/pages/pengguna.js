@@ -15,13 +15,13 @@ function nomorWa(noHp) {
     return angka.startsWith('0') ? `62${angka.slice(1)}` : angka;
 }
 
-function panelLink(u, link) {
-    const pesan = `Halo ${u.nama}, ini link untuk membuat password baru akun Campus Lost & Found kamu (berlaku 24 jam, sekali pakai): ${link}`;
+function panelLink(u, link, berlaku) {
+    const pesan = `Halo ${u.nama}, ini link untuk membuat password baru akun Campus Lost & Found kamu (berlaku ${berlaku}, sekali pakai): ${link}`;
     const wa = nomorWa(u.no_hp);
     return `
 <div class="mt-4 rounded-input border border-primary/30 bg-mint p-4 text-sm">
     <p class="font-bold text-primary">Link password baru untuk ${esc(u.nama)}</p>
-    <p class="mt-1 text-xs text-muted">Kirim hanya ke kontak yang terdaftar di akun ini. Berlaku 24 jam dan sekali pakai.</p>
+    <p class="mt-1 text-xs text-muted">Kirim hanya ke kontak yang terdaftar di akun ini. Berlaku ${esc(berlaku)} dan sekali pakai.</p>
     <input readonly value="${esc(link)}" aria-label="Link password baru" class="input mt-3 py-2 text-xs" data-link>
     <div class="mt-3 flex flex-wrap gap-2">
         <button type="button" class="btn-primary btn-sm" data-salin>Salin link</button>
@@ -81,7 +81,7 @@ function baris(u, panel) {
             <button type="button" class="btn-secondary btn-sm text-error" data-hapus aria-label="Hapus akun ${esc(u.nama)}">Hapus</button>`}
         </div>
     </div>
-    ${panel?.jenis === 'link' ? panelLink(u, panel.link) : ''}
+    ${panel?.jenis === 'link' ? panelLink(u, panel.link, panel.berlaku) : ''}
     ${panel?.jenis === 'peran' ? panelPeran(u) : ''}
     ${panel?.jenis === 'hapus' ? panelHapus(u) : ''}
 </li>`;
@@ -93,7 +93,7 @@ export function initPengguna(root) {
     const filter = root.querySelector('[data-pengguna-filter]');
     let semua = [];
     let role = '';
-    let terbuka = null; // { id, jenis: 'link' | 'hapus' | 'peran', link? }
+    let terbuka = null; // { id, jenis: 'link' | 'hapus' | 'peran', link?, berlaku? }
 
     const cocokRole = (u, r) => !r || (r === 'reset' ? u.minta_reset : u.role === r);
 
@@ -167,7 +167,7 @@ export function initPengguna(root) {
             try {
                 if (btn.matches('[data-reset]')) {
                     const res = await api(user.reset_url, { method: 'POST' });
-                    terbuka = { id: user.id, jenis: 'link', link: res.link };
+                    terbuka = { id: user.id, jenis: 'link', link: res.link, berlaku: res.berlaku };
                 } else {
                     const res = btn.matches('[data-peran-ya]')
                         ? await api(user.peran_url, { method: 'POST', body: { role: user.role === 'admin' ? 'mahasiswa' : 'admin' } })

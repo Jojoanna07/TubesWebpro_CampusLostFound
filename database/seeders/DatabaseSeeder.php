@@ -11,6 +11,11 @@ class DatabaseSeeder extends Seeder
     /** Data demo. Login: admin@campus.test / mahasiswa@campus.test, password: "password". */
     public function run(): void
     {
+        // Seeder jalan di setiap deploy: jangan sampai akun demo yang sudah dihapus dari web live dibuat lagi.
+        if (User::exists()) {
+            return;
+        }
+
         $admin = User::factory()->admin()->create(['name' => 'Admin Kampus', 'email' => 'admin@campus.test']);
         $mhs = User::factory()->create(['name' => 'Mahasiswa Demo', 'nim' => '2210001', 'email' => 'mahasiswa@campus.test']);
         $lain = User::factory()->create(['name' => 'Sari', 'nim' => '2210045', 'email' => 'sari@campus.test']);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\LupaPasswordController;
 use App\Models\Claim;
 use App\Models\User;
 use App\Notifications\StatusUpdated;
@@ -10,7 +11,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -27,12 +27,13 @@ class PenggunaController extends Controller
     /** Buat link password baru. Token hanya ada di jawaban ini; di database tersimpan hash-nya. */
     public function linkReset(User $user): JsonResponse
     {
-        $token = Password::createToken($user);
+        $link = LupaPasswordController::link($user);
         $user->forceFill(['reset_diminta_at' => null])->save();
 
         return response()->json([
             'message' => "Link password baru untuk {$user->name} sudah dibuat. Kirim ke kontak yang terdaftar.",
-            'link' => route('password.reset', ['token' => $token, 'email' => $user->email]),
+            'link' => $link,
+            'berlaku' => LupaPasswordController::masaBerlaku(),
         ]);
     }
 

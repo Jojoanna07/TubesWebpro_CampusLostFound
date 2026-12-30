@@ -2,16 +2,16 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\LupaPasswordController;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Password;
 
 /** Jalan terakhir kalau satu-satunya admin lupa password: hanya bisa dijalankan pemegang akses server. */
 class LinkReset extends Command
 {
     protected $signature = 'app:link-reset {email : Email akun yang lupa password}';
 
-    protected $description = 'Buat link password baru (sekali pakai, 24 jam) untuk satu akun';
+    protected $description = 'Buat link password baru (sekali pakai) untuk satu akun';
 
     public function handle(): int
     {
@@ -22,7 +22,7 @@ class LinkReset extends Command
             return self::FAILURE;
         }
 
-        $this->line(route('password.reset', ['token' => Password::createToken($user), 'email' => $user->email]));
+        $this->line(LupaPasswordController::link($user));
         $user->forceFill(['reset_diminta_at' => null])->save();
 
         return self::SUCCESS;

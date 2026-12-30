@@ -10,7 +10,7 @@
 <form method="POST" action="{{ route('password.update') }}" class="mt-6 space-y-5" data-validate novalidate>
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
-    <x-field label="Email" name="email" type="email" value="{{ $email }}" readonly class="bg-canvas text-muted" autocomplete="email" />
+    <x-field label="Email" name="email" type="email" value="{{ $email }}" readonly class="bg-canvas text-muted" autocomplete="username" />
     <x-field label="Password baru" name="password" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="new-password" />
     <x-field label="Ulangi password baru" name="password_confirmation" type="password" placeholder="Ulangi password" data-match="password" autocomplete="new-password" />
     <button class="btn-primary w-full" data-loading-text="Menyimpan…">Simpan password baru</button>

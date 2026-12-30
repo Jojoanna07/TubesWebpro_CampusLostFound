@@ -6,6 +6,7 @@ use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DuaLangkahController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LupaPasswordController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,11 @@ Route::get('/katalog/{item}', [ItemController::class, 'show'])->name('katalog.sh
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
+
+    // Langkah kedua login admin: kode dari email.
+    Route::get('/login/kode', [AuthController::class, 'formKode'])->name('login.kode');
+    Route::post('/login/kode', [AuthController::class, 'cekKode'])->middleware('throttle:15,1,kode')->name('login.kode.cek');
+    Route::post('/login/kode/ulang', [AuthController::class, 'kirimUlangKode'])->middleware('throttle:5,1,kode-ulang')->name('login.kode.ulang');
 
     Route::view('/registrasi', 'auth.register')->name('register');
     Route::post('/registrasi', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.post');
@@ -57,6 +63,11 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
 });
 
 /* ---------- Area admin ---------- */
+Route::middleware(['auth', 'role:admin'])->prefix('akun/dua-langkah')->name('dua-langkah.')->group(function () {
+    Route::post('/kirim', [DuaLangkahController::class, 'kirim'])->middleware('throttle:5,1,dua-langkah')->name('kirim');
+    Route::post('/aktifkan', [DuaLangkahController::class, 'aktifkan'])->middleware('throttle:15,1,dua-langkah-cek')->name('aktifkan');
+    Route::delete('/', [DuaLangkahController::class, 'matikan'])->middleware('throttle:10,1,dua-langkah-mati')->name('matikan');
+});
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
 

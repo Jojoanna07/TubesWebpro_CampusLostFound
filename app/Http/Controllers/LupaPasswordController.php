@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\PesanAkun;
 use App\Models\User;
 use App\Notifications\StatusUpdated;
 use Illuminate\Http\RedirectResponse;
@@ -10,17 +11,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Throwable;
 
 /**
- * Lupa password lewat admin (web ini belum punya layanan email):
- * 1. user mengirim emailnya, admin mendapat notifikasi
- * 2. admin membuat link reset di Kelola Pengguna lalu mengirimnya ke WhatsApp/email user
- * 3. user membuka link itu dan membuat password baru (token Laravel: sekali pakai, 24 jam)
- *
- * Admin yang lupa password dibantu admin lain dengan cara yang sama. Kalau admin cuma satu, link-nya
- * dibuat dari server: php artisan app:link-reset email@admin (tidak pernah lewat halaman publik).
+ * Lupa password, sama untuk mahasiswa dan admin (token Laravel, sekali pakai):
+ * - layanan email terpasang: link langsung dikirim ke email akun itu sendiri, tanpa bantuan admin
+ * - belum terpasang atau gagal: admin (lain) mendapat notifikasi, membuat link di Kelola Pengguna, lalu
+ *   mengirimnya sendiri. Jalan terakhir dari server: php artisan app:link-reset email@akun
  */
 class LupaPasswordController extends Controller
 {
@@ -30,14 +30,59 @@ class LupaPasswordController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        // Permintaan yang masih menunggu tidak mengirim notifikasi berulang ke admin.
-        if ($user && ! $user->reset_diminta_at) {
-            $user->forceFill(['reset_diminta_at' => now()])->save();
-            Notification::send(User::admins()->except($user->id), StatusUpdated::resetDiminta($user));
+        // Jawaban di bawah selalu sama, supaya orang lain tidak bisa mengecek email mana yang terdaftar.
+        if (! PesanAkun::aktif()) {
+            if ($user) {
+                $this->mintaBantuanAdmin($user);
+            }
+
+            return back()->with('status', 'Permintaan terkirim. Kalau email itu terdaftar, admin akan mengirim link password baru ke WhatsApp atau email akunmu.');
         }
 
-        // Jawaban selalu sama, supaya orang lain tidak bisa mengecek email mana yang terdaftar.
-        return back()->with('status', 'Permintaan terkirim. Kalau email itu terdaftar, admin akan mengirim link password baru ke WhatsApp atau email akunmu.');
+        // Maksimal 3 email per jam per akun. Dikirim setelah halaman tampil, supaya lama proses tidak membocorkan apa pun.
+        if ($user && RateLimiter::attempt("lupa-password:{$user->id}", 3, fn () => true, 3600)) {
+            $link = self::link($user);
+            dispatch(fn () => $this->emailkanLink($user, $link))->afterResponse();
+        }
+
+        return back()->with('status', 'Kalau email itu terdaftar, link password baru sudah dikirim ke sana. Cek juga folder Spam.');
+    }
+
+    public static function link(User $user): string
+    {
+        return route('password.reset', ['token' => Password::createToken($user), 'email' => $user->email]);
+    }
+
+    /** Lama link berlaku, untuk ditulis di pesan. */
+    public static function masaBerlaku(): string
+    {
+        return config('auth.passwords.users.expire') / 60 .' jam';
+    }
+
+    private function emailkanLink(User $user, string $link): void
+    {
+        try {
+            PesanAkun::kirim($user, new PesanAkun(
+                judul: 'Buat password baru',
+                nama: $user->name,
+                isi: 'kami menerima permintaan untuk membuat password baru akunmu. Klik tombol di bawah untuk melanjutkan.',
+                catatan: 'Link berlaku '.self::masaBerlaku().' dan hanya bisa dipakai sekali. Kalau kamu tidak memintanya, abaikan email ini; password-mu tidak berubah.',
+                link: $link,
+            ));
+        } catch (Throwable $e) {
+            report($e);
+            $this->mintaBantuanAdmin($user); // email gagal: kembali ke cara lama, link dibuatkan admin
+        }
+    }
+
+    private function mintaBantuanAdmin(User $user): void
+    {
+        // Permintaan yang masih menunggu tidak mengirim notifikasi berulang ke admin.
+        if ($user->reset_diminta_at) {
+            return;
+        }
+        $user->forceFill(['reset_diminta_at' => now()])->save();
+        Notification::send(User::admins()->except($user->id), StatusUpdated::resetDiminta($user));
     }
 
     public function form(Request $request, string $token): View
