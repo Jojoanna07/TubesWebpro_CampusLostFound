@@ -4,7 +4,7 @@
 <x-page-title eyebrow="Klaim barang" title="Kenali barangmu. Ajukan klaimnya."
               subtitle="Bantu admin memastikan barang kembali kepada pemilik yang tepat." />
 
-<div class="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
+<div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start">
     <x-item-card :item="$item" />
 
     <form method="POST" action="{{ route('klaim.store') }}" enctype="multipart/form-data" class="card space-y-5" data-validate novalidate>
@@ -45,9 +45,9 @@
     </form>
 </div>
 
-<section class="card mt-6">
+<section class="card mx-auto mt-6 max-w-6xl text-center">
     <h2 class="text-lg">Setelah mengajukan klaim</h2>
-    <ol class="mt-4 flex flex-col gap-2 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+    <ol class="mt-4 flex flex-col gap-2 text-sm text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
         <li>01 Admin meninjau</li><li aria-hidden="true" class="hidden sm:block">→</li>
         <li>02 Konfirmasi kepemilikan</li><li aria-hidden="true" class="hidden sm:block">→</li>
         <li>03 Ambil barang di lokasi yang ditentukan admin</li>

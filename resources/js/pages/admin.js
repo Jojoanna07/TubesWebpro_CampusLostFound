@@ -7,6 +7,8 @@ import { api, badge, emptyState, errorBox, esc, flash, icon, itemVisual, loading
  *   lalu dashboard dirender ulang tanpa reload halaman.
  */
 
+// Bagian dashboard yang dibuka saat kartu statistik diklik.
+const STAT_LINKS = ['#laporan', '#klaim', '#katalog', '#katalog'];
 const STAT_ICONS = ['file', 'bag', 'check', 'shield'];
 
 function rejectForm(url, label) {
@@ -41,10 +43,10 @@ function thumb(r) {
 
 function renderStats(stats) {
     return stats.map((s, i) => `
-<div class="card">
-    <div class="flex items-center gap-3">${icon(STAT_ICONS[i] ?? 'grid', 'h-6 w-6 text-primary')}<p class="text-3xl font-extrabold">${esc(String(s.value).padStart(2, '0'))}</p></div>
+<a href="${STAT_LINKS[i] ?? '#laporan'}" class="card block text-center transition hover:border-primary">
+    <div class="flex items-center justify-center gap-3">${icon(STAT_ICONS[i] ?? 'grid', 'h-6 w-6 text-primary')}<p class="text-3xl font-extrabold">${esc(String(s.value).padStart(2, '0'))}</p></div>
     <p class="mt-3 text-sm text-muted">${esc(s.label)}</p>
-</div>`).join('');
+</a>`).join('');
 }
 
 function renderPending(rows) {

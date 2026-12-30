@@ -2,7 +2,7 @@
 @section('title', 'Akun Saya')
 @section('content')
 <x-page-title eyebrow="Akun saya" title="Data akunmu" subtitle="Nomor HP dipakai admin untuk menghubungimu saat barang siap diambil." />
-<form method="POST" action="{{ route('akun.update') }}" class="card max-w-2xl space-y-5" data-validate novalidate>
+<form method="POST" action="{{ route('akun.update') }}" class="card mx-auto max-w-2xl space-y-5" data-validate novalidate>
     @csrf
     @method('PUT')
     <x-field label="Nama lengkap" name="name" value="{{ $user->name }}" maxlength="100" />
@@ -17,6 +17,6 @@
         </div>
     </div>
     <x-field label="No. HP / WhatsApp" name="no_hp" type="tel" value="{{ $user->no_hp }}" placeholder="08xxxxxxxxxx" :required="false" optional />
-    <button class="btn-primary" data-loading-text="Menyimpan…">Simpan perubahan</button>
+    <button class="btn-primary w-full" data-loading-text="Menyimpan…">Simpan perubahan</button>
 </form>
 @endsection

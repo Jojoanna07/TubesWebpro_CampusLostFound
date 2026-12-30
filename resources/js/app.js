@@ -3,9 +3,10 @@ import { initAdmin } from './pages/admin';
 import { initKatalog } from './pages/katalog';
 import { initKlaim } from './pages/klaim';
 import { initNotifikasi } from './pages/notifikasi';
+import { initPengguna } from './pages/pengguna';
 import { initStatus } from './pages/status';
 import { initNotifBadge } from './lib/notif';
-import { initForms, initSidebar } from './lib/forms';
+import { initForms, initNav } from './lib/forms';
 
 /*
  * Client-side rendering: setiap halaman yang datanya dirender di browser
@@ -17,6 +18,7 @@ const pages = {
     klaim: initKlaim,
     admin: initAdmin,
     notifikasi: initNotifikasi,
+    pengguna: initPengguna,
 };
 
 document.querySelectorAll('[data-csr]').forEach((root) => {
@@ -25,4 +27,4 @@ document.querySelectorAll('[data-csr]').forEach((root) => {
 
 initNotifBadge();
 initForms();
-initSidebar();
+initNav();

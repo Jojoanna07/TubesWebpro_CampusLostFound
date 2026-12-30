@@ -9,6 +9,7 @@
         ['04', 'Kepemilikan', ['Buka barang ditemukan', 'Ajukan klaim + ciri khusus', 'Admin memeriksa', 'Lokasi & jadwal pengambilan dikirim']],
         ['05', 'Serah terima', ['Penemu menitipkan barang ke lokasi admin', 'Pemilik mengambil dengan KTM', 'Admin konfirmasi pengembalian', 'Status: Selesai']],
         ['06', 'Turunkan dari katalog (admin)', ['Buka detail barang atau dashboard admin', 'Turunkan + tulis alasan', 'Pelapor dapat notifikasi, klaim yang menunggu ditolak', 'Bisa ditampilkan lagi']],
+        ['07', 'Lupa password', ['Klik "Lupa password?" di halaman masuk', 'Admin membuat link reset', 'Link dikirim ke WhatsApp atau email yang terdaftar', 'Buat password baru']],
     ];
 @endphp
 <x-page-title eyebrow="Panduan penggunaan" title="Cara kerja Campus Lost & Found"
@@ -17,10 +18,10 @@
 <div class="space-y-4">
     @foreach ($alur as [$no, $judul, $langkah])
         <section class="card">
-            <h2 class="text-lg"><span class="mr-3 text-muted">{{ $no }}</span>{{ $judul }}</h2>
-            <ol class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <h2 class="text-center text-lg"><span class="mr-3 text-muted">{{ $no }}</span>{{ $judul }}</h2>
+            <ol class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
                 @foreach ($langkah as $i => $l)
-                    <li @class(['rounded-input px-4 py-3 text-sm font-bold', 'bg-primary text-white' => $i === 0, 'border border-line bg-white' => $i > 0])>{{ $l }}</li>
+                    <li @class(['rounded-input px-4 py-3 text-center text-sm font-bold', 'bg-primary text-white' => $i === 0, 'border border-line bg-white' => $i > 0])>{{ $l }}</li>
                     @if (! $loop->last)<li aria-hidden="true" class="hidden text-muted sm:block">→</li>@endif
                 @endforeach
             </ol>
@@ -48,7 +49,7 @@
             <li>Serah terima lewat admin, jadi penemu dan pemilik tidak perlu bertukar nomor.</li>
         </ul>
     </section>
-    <section class="card md:col-span-2" id="kontak">
+    <section class="card text-center md:col-span-2" id="kontak">
         <h2 class="text-lg">Hubungi admin</h2>
         <p class="mt-3 text-sm text-muted">
             @if (config('campus.kontak_admin'))

@@ -4,7 +4,7 @@
 <x-page-title eyebrow="Notifikasi" title="Kabar terbaru untukmu"
               :subtitle="auth()->user()->isAdmin() ? 'Laporan dan klaim baru yang perlu kamu periksa.' : 'Perubahan status laporan dan klaim milikmu.'" />
 {{-- Client-side rendering: isi diambil dari /api/notifikasi oleh resources/js/pages/notifikasi.js --}}
-<section class="card max-w-3xl" data-csr="notifikasi"
+<section class="card mx-auto max-w-3xl" data-csr="notifikasi"
          data-endpoint="{{ route('api.notifikasi.index') }}"
          data-read-all-url="{{ route('api.notifikasi.baca-semua') }}">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">

@@ -1,13 +1,9 @@
 @extends('layouts.app')
 @section('title', $item->nama)
 @section('content')
-<header class="mb-6 rounded-card bg-navy px-6 py-7 text-white sm:px-8">
-    <p class="flex flex-wrap gap-x-3 text-xs font-extrabold uppercase tracking-wide text-mint-strong">
-        <a href="{{ route('katalog') }}" class="hover:underline">Katalog barang</a><span aria-hidden="true">/</span><span>Detail</span>
-    </p>
-    <h1 class="mt-2 text-2xl text-white sm:text-3xl">{{ $item->nama }}</h1>
-    <p class="mt-1 text-sm text-white/80">Campus Lost &amp; Found</p>
-</header>
+<nav class="mb-5 flex flex-wrap items-center gap-x-2 text-sm text-muted" aria-label="Breadcrumb">
+    <a href="{{ route('katalog') }}" class="font-semibold text-primary hover:underline">Katalog</a><span aria-hidden="true">/</span><span>{{ $item->nama }}</span>
+</nav>
 
 <article class="card grid gap-8 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div class="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-card bg-linear-to-br {{ $item->tone }}">
@@ -19,7 +15,7 @@
             <x-badge :type="$item->jenis" class="px-5" />
             @unless ($item->status === 'terverifikasi')<x-badge :type="$item->status" />@endunless
         </div>
-        <h2 class="mt-4 text-2xl">{{ $item->nama }}</h2>
+        <h1 class="mt-4 text-2xl sm:text-3xl">{{ $item->nama }}</h1>
         <dl class="mt-4 grid grid-cols-[96px_1fr] gap-y-3 text-sm sm:text-base">
             <dt class="text-muted">Kategori</dt><dd>{{ $item->kategori }}</dd>
             <dt class="text-muted">Lokasi</dt><dd>{{ $item->lokasi }}</dd>

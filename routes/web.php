@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\LupaPasswordController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/katalog');
@@ -22,6 +23,12 @@ Route::middleware('guest')->group(function () {
 
     Route::view('/registrasi', 'auth.register')->name('register');
     Route::post('/registrasi', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.post');
+
+    // Prefix throttle sendiri: percobaan login yang gagal tidak ikut mengunci halaman ini.
+    Route::view('/lupa-password', 'auth.lupa-password')->name('password.request');
+    Route::post('/lupa-password', [LupaPasswordController::class, 'kirim'])->middleware('throttle:10,1,lupa')->name('password.email');
+    Route::get('/reset-password/{token}', [LupaPasswordController::class, 'form'])->name('password.reset');
+    Route::post('/reset-password', [LupaPasswordController::class, 'simpan'])->middleware('throttle:10,1,reset')->name('password.update');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -51,6 +58,10 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
 /* ---------- Area admin ---------- */
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+    Route::get('/pengguna', [Admin\PenggunaController::class, 'index'])->name('pengguna.index');
+    Route::post('/pengguna/{user}/link-reset', [Admin\PenggunaController::class, 'linkReset'])->name('pengguna.link-reset');
+    Route::delete('/pengguna/{user}', [Admin\PenggunaController::class, 'destroy'])->name('pengguna.hapus');
 
     Route::post('/laporan/{item}/verifikasi', [Admin\ItemVerificationController::class, 'verify'])->name('laporan.verifikasi');
     Route::post('/laporan/{item}/tolak', [Admin\ItemVerificationController::class, 'reject'])->name('laporan.tolak');
@@ -87,6 +98,8 @@ Route::prefix('api')->name('api.')->group(function () {
         Route::post('/{id}/baca', [Api\NotifikasiController::class, 'baca'])->name('baca');
     });
 
-    Route::get('/admin/dashboard', Api\AdminDashboardController::class)
-        ->middleware(['auth', 'role:admin'])->name('admin.dashboard');
+    Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', Api\AdminDashboardController::class)->name('dashboard');
+        Route::get('/pengguna', Api\PenggunaController::class)->name('pengguna');
+    });
 });

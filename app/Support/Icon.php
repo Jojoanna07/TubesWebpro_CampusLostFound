@@ -33,6 +33,7 @@ class Icon
         'box' => '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
         'arrow-right' => '<path d="M5 12h14m-5-5 5 5-5 5"/>',
         'arrow-left' => '<path d="M19 12H5m5-5-5 5 5 5"/>',
+        'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
         'plus' => '<path d="M12 5v14M5 12h14"/>',
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
         'x' => '<path d="M6 6l12 12M18 6 6 18"/>',

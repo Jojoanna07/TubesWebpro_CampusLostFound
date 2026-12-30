@@ -1,6 +1,6 @@
 /*
  * Titik merah di lonceng notifikasi ([data-notif-badge]).
- * Angka awal dirender server (layouts/app.blade.php); file ini hanya memperbaruinya.
+ * Angka awal dirender server (partials/header.blade.php); file ini hanya memperbaruinya.
  */
 
 const DOT = (n) => `<span class="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[#e5364a] ring-2 ring-white"></span><span class="sr-only">${n} belum dibaca</span>`;

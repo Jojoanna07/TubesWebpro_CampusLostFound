@@ -181,20 +181,28 @@ function initUploads() {
     });
 }
 
-/** Sidebar di HP: tombol menu membuka, overlay / tombol X / Escape menutup. */
-export function initSidebar() {
-    const bar = document.querySelector('[data-sidebar]');
-    if (!bar) return;
-    const overlay = document.querySelector('[data-sidebar-overlay]');
-    const openBtn = document.querySelector('[data-sidebar-open]');
-    const set = (open) => {
-        bar.classList.toggle('-translate-x-full', !open);
-        overlay.hidden = !open;
-        openBtn?.setAttribute('aria-expanded', open);
-        document.body.classList.toggle('overflow-hidden', open);
+/** Navbar: tombol ☰ membuka menu di layar kecil; klik di luar / Escape menutup menu yang terbuka. */
+export function initNav() {
+    const nav = document.querySelector('[data-nav]');
+    if (!nav) return;
+    const panel = nav.querySelector('[data-nav-panel]');
+    const toggle = nav.querySelector('[data-nav-toggle]');
+    const menu = nav.querySelector('[data-menu]');
+    const setPanel = (open) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open);
+        toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+        if (open) menu?.removeAttribute('open');
     };
-    openBtn?.addEventListener('click', () => set(true));
-    document.querySelector('[data-sidebar-close]')?.addEventListener('click', () => set(false));
-    overlay?.addEventListener('click', () => set(false));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+    toggle.addEventListener('click', () => setPanel(panel.hidden));
+    menu?.addEventListener('toggle', () => { if (menu.open) setPanel(false); });
+    document.addEventListener('click', (e) => {
+        if (!nav.contains(e.target)) setPanel(false);
+        if (menu && !menu.contains(e.target)) menu.removeAttribute('open');
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        setPanel(false);
+        menu?.removeAttribute('open');
+    });
 }

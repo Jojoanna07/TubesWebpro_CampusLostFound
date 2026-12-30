@@ -1,5 +1,5 @@
 @props(['dark' => false])
-<a href="{{ route('katalog') }}" class="flex items-center gap-3 rounded-input focus-visible:outline-2 focus-visible:outline-primary">
+<a href="{{ route('katalog') }}" class="inline-flex items-center gap-3 rounded-input focus-visible:outline-2 focus-visible:outline-primary">
     <span @class(['flex h-10 w-10 items-center justify-center rounded-input', 'bg-primary text-white' => $dark, 'bg-mint text-primary' => ! $dark])>
         <x-icon name="search" class="h-5 w-5" />
     </span>

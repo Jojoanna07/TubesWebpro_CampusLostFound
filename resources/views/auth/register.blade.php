@@ -1,9 +1,11 @@
 @extends('layouts.auth')
 @section('title', 'Registrasi')
 @section('content')
+<div class="text-center">
 <p class="eyebrow">Mulai dari sini</p>
-<h2 class="mt-3 text-3xl">Buat akun kampusmu</h2>
-<p class="mt-4 text-sm text-muted">Bersama, kita bantu barang kembali ke pemiliknya.</p>
+<h1 class="mt-2 text-2xl sm:text-3xl">Buat akun kampusmu</h1>
+<p class="mt-3 text-sm text-muted">Bersama, kita bantu barang kembali ke pemiliknya.</p>
+</div>
 
 <form method="POST" action="{{ route('register.post') }}" class="mt-6 space-y-5" data-validate novalidate>
     @csrf
@@ -31,6 +33,6 @@
              hint="Dipakai admin untuk menghubungimu saat barang siap diambil." />
 
     <button class="btn-primary w-full" data-loading-text="Membuat akun…">Buat akun</button>
-    <p class="text-sm text-primary">Sudah punya akun? <a href="{{ route('login') }}" class="font-bold hover:underline">Masuk sekarang</a></p>
+    <p class="text-center text-sm text-muted">Sudah punya akun? <a href="{{ route('login') }}" class="font-bold text-primary hover:underline">Masuk sekarang</a></p>
 </form>
 @endsection

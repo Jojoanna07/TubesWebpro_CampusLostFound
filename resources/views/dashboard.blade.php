@@ -27,8 +27,8 @@
 
 <div class="mt-6 grid gap-4 sm:grid-cols-3">
     @foreach ($stats as [$icon, $value, $label])
-        <div class="card">
-            <div class="flex items-center gap-3">
+        <div class="card text-center">
+            <div class="flex items-center justify-center gap-3">
                 <x-icon :name="$icon" class="h-6 w-6 text-primary" />
                 <p class="text-3xl font-extrabold">{{ str_pad($value, 2, '0', STR_PAD_LEFT) }}</p>
             </div>
@@ -37,7 +37,7 @@
     @endforeach
 </div>
 
-<div class="mt-10 mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+<div class="mt-10 mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
     <h2 class="text-xl">Baru ditemukan</h2>
     <a href="{{ route('katalog', ['status' => 'ditemukan']) }}" class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Lihat semua barang <x-icon name="arrow-right" class="h-3.5 w-3.5" /></a>
 </div>

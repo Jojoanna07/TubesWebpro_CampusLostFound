@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Claim;
 use App\Models\Item;
+use App\Models\User;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -127,6 +128,16 @@ class StatusUpdated extends Notification
         );
     }
 
+    public static function klaimDibatalkan(string $namaBarang): self
+    {
+        return new self(
+            'Klaim dibatalkan',
+            "Klaim kamu untuk \"{$namaBarang}\" dibatalkan karena laporan barangnya sudah dihapus.",
+            route('klaim.index', [], false),
+            self::TONE_GAGAL,
+        );
+    }
+
     /* ---------- Untuk penemu (pelapor barang temuan) ---------- */
 
     public static function temuanDiklaim(Claim $claim): self
@@ -170,6 +181,16 @@ class StatusUpdated extends Notification
             'Klaim baru menunggu pemeriksaan',
             "{$claim->pengklaim->name} mengklaim \"{$claim->item->nama}\".",
             route('admin.dashboard', [], false).'#klaim',
+            self::TONE_INFO,
+        );
+    }
+
+    public static function resetDiminta(User $user): self
+    {
+        return new self(
+            'Permintaan reset password',
+            "{$user->name} ({$user->email}) lupa password. Buat link reset di halaman Kelola Pengguna.",
+            route('admin.pengguna.index', [], false),
             self::TONE_INFO,
         );
     }

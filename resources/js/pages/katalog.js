@@ -68,7 +68,7 @@ export function initKatalog(root) {
             paintChips(res.meta.jumlah);
             count.textContent = `${res.meta.total} barang ditampilkan`;
             list.innerHTML = res.data.length
-                ? `<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">${res.data.map(itemCard).join('')}</div>`
+                ? `<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${res.data.map(itemCard).join('')}</div>`
                 : emptyState('Belum ada hasil', 'Coba nama barang lain atau ubah kategori dan lokasi pencarian.',
                     '<button type="button" class="btn-secondary" data-reset>Ubah pencarian</button>');
             nav.innerHTML = pager(res.meta);

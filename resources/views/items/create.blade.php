@@ -4,13 +4,13 @@
 @php $jenis = old('jenis', request('jenis')); @endphp
 <x-page-title eyebrow="Laporan barang" title="Ceritakan barangmu. Kami bantu sisanya."
               subtitle="Isi informasi yang kamu ingat agar proses pencarian dan verifikasi lebih mudah.">
-    <div class="mt-5 flex gap-2">
+    <div class="mt-5 flex justify-center gap-2">
         <span class="chip chip-active">Buat laporan</span>
         <a href="{{ route('status.index', ['tab' => 'laporan']) }}" class="chip bg-transparent">Laporan saya</a>
     </div>
 </x-page-title>
 
-<div class="grid gap-6 lg:grid-cols-[minmax(0,700px)_minmax(0,1fr)]">
+<div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
     <form method="POST" action="{{ route('laporan.store') }}" enctype="multipart/form-data" class="card space-y-5"
           data-validate novalidate>
         @csrf

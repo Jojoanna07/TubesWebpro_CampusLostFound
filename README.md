@@ -47,7 +47,8 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
 
 ## Pembaruan desain (Desember 2026)
 
-- Tampilan mengikuti Figma baru: sidebar + topbar untuk user yang login, menu ☰ di HP.
+- Satu navbar di atas untuk semua halaman (logo, menu, notifikasi + akun); di layar kecil menunya pindah ke tombol ☰.
+- Konten selalu di tengah dan ikut membesar di monitor lebar; slogan dan tautan bantuan ada di footer.
 - Notifikasi per akun: mahasiswa (status laporan/klaim) dan admin (laporan/klaim baru).
 - Serah terima lewat admin: saat menyetujui klaim, admin mengisi lokasi + jadwal pengambilan (kontak opsional);
   pengklaim dan penemu mendapat notifikasi. Penjelasan alur lengkap ada di halaman `/panduan`.
@@ -68,6 +69,8 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
 | Laporan barang | mahasiswa | Hilang/ditemukan, foto opsional, ciri rahasia; status awal `menunggu` |
 | Status Laporan | mahasiswa | Laporan milik sendiri + alasan penolakan |
 | Klaim barang | mahasiswa | Hanya barang *ditemukan* yang terverifikasi, bukan milik sendiri, tidak ganda; wajib bukti teks + foto |
+| Lupa password | semua | User minta reset di `/lupa-password` → admin mendapat notifikasi → admin membuat link di Kelola Pengguna dan mengirimnya lewat WhatsApp/email. Link sekali pakai, berlaku 24 jam |
+| Kelola pengguna | admin | `/admin/pengguna`: lihat semua akun + perannya, cari/filter, buat link reset password, hapus akun (beserta laporan dan klaimnya). Akun sendiri dan akun dengan serah terima yang belum selesai tidak bisa dihapus |
 | Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat), turunkan/tampilkan lagi barang di katalog |
 
 Alur status:
@@ -81,7 +84,7 @@ Alur status:
 
 | Tabel | Kolom penting |
 | --- | --- |
-| `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`) |
+| `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`), reset_diminta_at (penanda minta reset password) |
 | `items` | user_id → users, jenis, nama, kategori, tanggal, lokasi, deskripsi, foto, ciri_rahasia, status, alasan_penolakan |
 | `claims` | item_id → items, user_id → users, bukti_teks, bukti_foto, status, alasan_penolakan, dikembalikan_at |
 | `sessions` | session login (driver `database`) |
@@ -97,6 +100,7 @@ JSON lalu dirender oleh JavaScript di browser:
 | `/status-laporan` | `GET /api/laporan-saya` | `resources/js/pages/status.js` |
 | `/klaim` | `GET /api/klaim-saya` | `resources/js/pages/klaim.js` |
 | `/admin` | `GET /api/admin/dashboard` + `POST` aksi admin | `resources/js/pages/admin.js` |
+| `/admin/pengguna` | `GET /api/admin/pengguna` + `POST`/`DELETE` aksi admin | `resources/js/pages/pengguna.js` |
 
 - Endpoint `/api/*` memakai middleware `web`, jadi tetap memakai **session login** yang sama (cookie), plus `auth` dan `role`.
 - Aksi admin (Verifikasi, Tolak, Setujui, Konfirmasi pengembalian) dikirim lewat `fetch` dengan token CSRF,
