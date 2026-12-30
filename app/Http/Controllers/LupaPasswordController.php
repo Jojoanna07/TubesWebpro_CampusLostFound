@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\StatusUpdated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -17,6 +18,9 @@ use Illuminate\View\View;
  * 1. user mengirim emailnya, admin mendapat notifikasi
  * 2. admin membuat link reset di Kelola Pengguna lalu mengirimnya ke WhatsApp/email user
  * 3. user membuka link itu dan membuat password baru (token Laravel: sekali pakai, 24 jam)
+ *
+ * Admin yang lupa password dibantu admin lain dengan cara yang sama. Kalau admin cuma satu, link-nya
+ * dibuat dari server: php artisan app:link-reset email@admin (tidak pernah lewat halaman publik).
  */
 class LupaPasswordController extends Controller
 {
@@ -65,6 +69,13 @@ class LupaPasswordController extends Controller
                 ->with('error', 'Link ini sudah dipakai atau kedaluwarsa. Minta link baru lewat "Lupa password".');
         }
 
-        return redirect()->route('login')->with('status', 'Password baru tersimpan. Silakan masuk.');
+        // Link boleh dibuka saat browser masih login; keluarkan dulu supaya masuk lagi dengan password baru.
+        if (Auth::check()) {
+            Auth::guard('web')->logoutCurrentDevice();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return redirect()->route('login')->withInput(['email' => $data['email']])->with('status', 'Password baru tersimpan. Silakan masuk.');
     }
 }

@@ -130,6 +130,69 @@ class PenggunaTest extends TestCase
         $this->assertTrue(Hash::check('passwordbaru', $this->mhs->fresh()->password));
     }
 
+    public function test_link_reset_bisa_dipakai_saat_browser_masih_login(): void
+    {
+        $link = $this->link($this->mhs);
+        $this->actingAs($this->mhs)->get($link)->assertOk();
+        $this->simpan($this->token($link))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_admin_lupa_password_dibantu_admin_lain_atau_server(): void
+    {
+        $admin2 = User::factory()->admin()->create();
+        $this->post('/lupa-password', ['email' => $admin2->email]);
+        $this->assertSame(1, $this->admin->notifications()->count());
+        $this->assertSame(0, $admin2->notifications()->count());
+
+        $this->artisan('app:link-reset', ['email' => $admin2->email])->expectsOutputToContain('/reset-password/')->assertSuccessful();
+        $this->artisan('app:link-reset', ['email' => 'siapa@campus.test'])->assertFailed();
+    }
+
+    public function test_ubah_peran(): void
+    {
+        $this->actingAs($this->mhs)->postJson(route('admin.pengguna.peran', $this->mhs), ['role' => 'admin'])->assertForbidden();
+
+        $this->actingAs($this->admin);
+        $this->postJson(route('admin.pengguna.peran', $this->admin), ['role' => 'mahasiswa'])->assertUnprocessable();
+        $this->postJson(route('admin.pengguna.peran', $this->mhs), ['role' => 'dosen'])->assertUnprocessable();
+        $this->postJson(route('admin.pengguna.peran', $this->mhs), ['role' => 'admin'])->assertOk();
+        $this->assertTrue($this->mhs->fresh()->isAdmin());
+
+        $pelapor = Item::factory()->create()->pelapor;
+        $this->postJson(route('admin.pengguna.peran', $pelapor), ['role' => 'admin'])->assertUnprocessable();
+        $this->assertFalse($pelapor->fresh()->isAdmin());
+    }
+
+    public function test_login_terakhir_tercatat(): void
+    {
+        $this->assertNull($this->mhs->terakhir_login_at);
+        $this->post('/login', ['email' => $this->mhs->email, 'password' => 'password']);
+        $this->assertNotNull($this->mhs->fresh()->terakhir_login_at);
+        $this->actingAs($this->admin)->getJson('/api/admin/pengguna')->assertJsonFragment(['terakhir_login' => now('Asia/Jakarta')->translatedFormat('j M Y, H.i')]);
+    }
+
+    public function test_ingat_saya_menyimpan_login_dan_email(): void
+    {
+        $data = ['email' => $this->mhs->email, 'password' => 'password'];
+        $this->post('/login', $data + ['remember' => 1])
+            ->assertCookie(auth()->guard()->getRecallerName())->assertCookie('email_diingat', $this->mhs->email);
+        $this->post('/logout');
+        $this->withCookie('email_diingat', $this->mhs->email)->get('/login')->assertSee($this->mhs->email)->assertSee('checked', false);
+
+        $this->post('/login', $data)->assertCookieExpired('email_diingat');
+    }
+
+    public function test_nim_harus_angka(): void
+    {
+        $data = ['name' => 'Budi', 'email' => 'b@gmail.com', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+        foreach (['7877hd999', '123', '1234567890123456'] as $nim) {
+            $this->post('/registrasi', $data + ['nim' => $nim])->assertSessionHasErrors('nim');
+        }
+        $this->post('/registrasi', $data + ['nim' => '1301220001'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['email' => 'b@gmail.com', 'nim' => '1301220001']);
+    }
+
     public function test_link_reset_salah_atau_kedaluwarsa_ditolak(): void
     {
         $token = $this->token($this->link($this->mhs));

@@ -8,7 +8,7 @@
     <x-field label="Nama lengkap" name="name" value="{{ $user->name }}" maxlength="100" />
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
-            <label class="label" for="email_view">Email kampus</label>
+            <label class="label" for="email_view">Email</label>
             <input id="email_view" class="input bg-canvas text-muted" value="{{ $user->email }}" readonly>
         </div>
         <div>

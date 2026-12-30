@@ -7,7 +7,7 @@ import { api, emptyState, errorBox, esc, flash, loading } from '../lib/ui';
  * - "Hapus akun" (DELETE) selalu lewat langkah konfirmasi
  */
 
-const KOLOM = 'lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_7rem_minmax(0,1.1fr)_7rem_auto]';
+const KOLOM = 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_6.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]';
 
 /** 0812… atau +62812… menjadi 62812… (format wa.me). */
 function nomorWa(noHp) {
@@ -44,6 +44,19 @@ function panelHapus(u) {
 </div>`;
 }
 
+function panelPeran(u) {
+    const jadiAdmin = u.role !== 'admin';
+    return `
+<div class="mt-4 rounded-input border border-warning/30 bg-warning-soft p-4 text-sm" role="alert">
+    <p class="font-bold text-warning">${jadiAdmin ? `Jadikan ${esc(u.nama)} admin?` : `Kembalikan ${esc(u.nama)} jadi mahasiswa?`}</p>
+    <p class="mt-1 text-xs">${jadiAdmin ? 'Admin bisa memverifikasi laporan, melihat ciri rahasia dan bukti klaim, serta mengelola semua akun.' : 'Akun ini tidak bisa lagi membuka halaman admin.'}</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" class="btn-primary btn-sm" data-peran-ya>${jadiAdmin ? 'Ya, jadikan admin' : 'Ya, jadikan mahasiswa'}</button>
+        <button type="button" class="btn-secondary btn-sm" data-tutup>Batal</button>
+    </div>
+</div>`;
+}
+
 function baris(u, panel) {
     const label = (teks) => `<span class="text-muted lg:hidden">${teks}: </span>`;
     return `
@@ -61,12 +74,15 @@ function baris(u, panel) {
         <p>${label('Peran')}<span class="pill ${u.role === 'admin' ? 'bg-navy text-white' : 'bg-mint text-primary'}">${u.role === 'admin' ? 'Admin' : 'Mahasiswa'}</span></p>
         <p>${label('Aktivitas')}${esc(u.laporan)} laporan, ${esc(u.klaim)} klaim</p>
         <p>${label('Terdaftar')}${esc(u.terdaftar || '-')}</p>
-        <div class="flex flex-wrap gap-2 lg:w-56 lg:justify-end">
+        <p>${label('Login terakhir')}${u.terakhir_login ? esc(u.terakhir_login) : '<span class="text-muted">Belum tercatat</span>'}</p>
+        <div class="flex flex-wrap gap-2 lg:w-44 lg:justify-end">
             <button type="button" class="btn-secondary btn-sm" data-reset aria-label="Buat link reset password untuk ${esc(u.nama)}">Reset password</button>
-            ${u.saya ? '' : `<button type="button" class="btn-secondary btn-sm text-error" data-hapus aria-label="Hapus akun ${esc(u.nama)}">Hapus</button>`}
+            ${u.saya ? '' : `<button type="button" class="btn-secondary btn-sm" data-peran aria-label="Ubah peran ${esc(u.nama)}">Ubah peran</button>
+            <button type="button" class="btn-secondary btn-sm text-error" data-hapus aria-label="Hapus akun ${esc(u.nama)}">Hapus</button>`}
         </div>
     </div>
     ${panel?.jenis === 'link' ? panelLink(u, panel.link) : ''}
+    ${panel?.jenis === 'peran' ? panelPeran(u) : ''}
     ${panel?.jenis === 'hapus' ? panelHapus(u) : ''}
 </li>`;
 }
@@ -77,7 +93,7 @@ export function initPengguna(root) {
     const filter = root.querySelector('[data-pengguna-filter]');
     let semua = [];
     let role = '';
-    let terbuka = null; // { id, jenis: 'link' | 'hapus', link? }
+    let terbuka = null; // { id, jenis: 'link' | 'hapus' | 'peran', link? }
 
     const cocokRole = (u, r) => !r || (r === 'reset' ? u.minta_reset : u.role === r);
 
@@ -92,7 +108,7 @@ export function initPengguna(root) {
         list.innerHTML = rows.length ? `
 <div class="overflow-hidden rounded-card border border-line/70 bg-white">
     <div class="table-head hidden gap-4 px-6 py-3 lg:grid ${KOLOM}" aria-hidden="true">
-        <span>Pengguna</span><span>NIM</span><span>Peran</span><span>Aktivitas</span><span>Terdaftar</span><span class="w-56 text-right">Aksi</span>
+        <span>Pengguna</span><span>NIM</span><span>Peran</span><span>Aktivitas</span><span>Terdaftar</span><span>Login terakhir</span><span class="w-44 text-right">Aksi</span>
     </div>
     <ul>${rows.map((u) => baris(u, terbuka?.id === u.id ? terbuka : null)).join('')}</ul>
 </div>` : emptyState('Tidak ada akun yang cocok', 'Coba kata kunci atau filter lain.');
@@ -133,6 +149,10 @@ export function initPengguna(root) {
             terbuka = { id: user.id, jenis: 'hapus' };
             draw();
             list.querySelector('[data-hapus-ya]')?.focus();
+        } else if (btn.matches('[data-peran]')) {
+            terbuka = { id: user.id, jenis: 'peran' };
+            draw();
+            list.querySelector('[data-peran-ya]')?.focus();
         } else if (btn.matches('[data-salin]')) {
             const input = list.querySelector('[data-link]');
             input.select();
@@ -142,14 +162,16 @@ export function initPengguna(root) {
             } catch {
                 btn.textContent = 'Tekan Ctrl+C'; // clipboard diblokir browser; teks sudah terpilih
             }
-        } else if (btn.matches('[data-reset], [data-hapus-ya]')) {
+        } else if (btn.matches('[data-reset], [data-hapus-ya], [data-peran-ya]')) {
             btn.disabled = true;
             try {
                 if (btn.matches('[data-reset]')) {
                     const res = await api(user.reset_url, { method: 'POST' });
                     terbuka = { id: user.id, jenis: 'link', link: res.link };
                 } else {
-                    const res = await api(user.hapus_url, { method: 'DELETE' });
+                    const res = btn.matches('[data-peran-ya]')
+                        ? await api(user.peran_url, { method: 'POST', body: { role: user.role === 'admin' ? 'mahasiswa' : 'admin' } })
+                        : await api(user.hapus_url, { method: 'DELETE' });
                     terbuka = null;
                     flash(res.message, true);
                 }

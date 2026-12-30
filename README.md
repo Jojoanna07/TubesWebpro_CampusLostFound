@@ -69,8 +69,9 @@ Akun admin hanya dibuat lewat seeder. Form registrasi selalu membuat akun mahasi
 | Laporan barang | mahasiswa | Hilang/ditemukan, foto opsional, ciri rahasia; status awal `menunggu` |
 | Status Laporan | mahasiswa | Laporan milik sendiri + alasan penolakan |
 | Klaim barang | mahasiswa | Hanya barang *ditemukan* yang terverifikasi, bukan milik sendiri, tidak ganda; wajib bukti teks + foto |
-| Lupa password | semua | User minta reset di `/lupa-password` → admin mendapat notifikasi → admin membuat link di Kelola Pengguna dan mengirimnya lewat WhatsApp/email. Link sekali pakai, berlaku 24 jam |
-| Kelola pengguna | admin | `/admin/pengguna`: lihat semua akun + perannya, cari/filter, buat link reset password, hapus akun (beserta laporan dan klaimnya). Akun sendiri dan akun dengan serah terima yang belum selesai tidak bisa dihapus |
+| Lupa password | semua | User minta reset di `/lupa-password` → admin mendapat notifikasi → admin membuat link di Kelola Pengguna dan mengirimnya lewat WhatsApp/email. Link sekali pakai, berlaku 24 jam. Admin yang lupa password dibantu admin lain; kalau admin cuma satu, buat link dari server: `php artisan app:link-reset email@admin` |
+| Ingat saya | semua | Dicentang: tetap login walau sesi habis atau browser ditutup, dan emailnya terisi lagi setelah logout |
+| Kelola pengguna | admin | `/admin/pengguna`: lihat semua akun, peran, waktu daftar, dan login terakhir; cari/filter, ubah peran, buat link reset password, hapus akun (beserta laporan dan klaimnya). Akun sendiri dan akun dengan serah terima yang belum selesai tidak bisa dihapus |
 | Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat), turunkan/tampilkan lagi barang di katalog |
 
 Alur status:
@@ -84,7 +85,7 @@ Alur status:
 
 | Tabel | Kolom penting |
 | --- | --- |
-| `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`), reset_diminta_at (penanda minta reset password) |
+| `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`), reset_diminta_at (penanda minta reset password), terakhir_login_at |
 | `items` | user_id → users, jenis, nama, kategori, tanggal, lokasi, deskripsi, foto, ciri_rahasia, status, alasan_penolakan |
 | `claims` | item_id → items, user_id → users, bukti_teks, bukti_foto, status, alasan_penolakan, dikembalikan_at |
 | `sessions` | session login (driver `database`) |

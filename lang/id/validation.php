@@ -13,6 +13,7 @@ return [
     'mimes' => ':Attribute harus berformat :values.',
     'in' => 'Pilihan :attribute tidak valid.',
     'exists' => ':Attribute tidak ditemukan.',
+    'digits_between' => ':Attribute hanya boleh angka, :min sampai :max digit.',
     'integer' => ':Attribute harus berupa angka.',
     'regex' => 'Format :attribute tidak valid.',
     'string' => ':Attribute harus berupa teks.',

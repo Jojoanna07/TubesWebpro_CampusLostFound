@@ -2,7 +2,7 @@
 @section('title', 'Kelola Pengguna')
 @section('content')
 <x-page-title eyebrow="Kelola pengguna" title="Semua akun di satu tempat"
-              subtitle="Lihat siapa saja yang terdaftar dan perannya, bantu yang lupa password, atau hapus akun." />
+              subtitle="Lihat siapa yang sudah daftar, kapan terakhir login, dan perannya. Bantu juga yang lupa password." />
 
 {{-- Client-side rendering: isi diambil dari /api/admin/pengguna oleh resources/js/pages/pengguna.js --}}
 <div data-csr="pengguna" data-endpoint="{{ route('api.admin.pengguna') }}">

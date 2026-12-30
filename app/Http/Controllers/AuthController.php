@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -20,10 +21,15 @@ class AuthController extends Controller
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'Email atau password salah.'])
-                ->onlyInput('email');
+                ->onlyInput('email', 'remember');
         }
 
         $request->session()->regenerate();
+
+        // "Ingat saya": selain tetap login (cookie remember bawaan Laravel), emailnya diingat untuk login berikutnya.
+        $request->boolean('remember')
+            ? Cookie::queue('email_diingat', $credentials['email'], 60 * 24 * 365)
+            : Cookie::queue(Cookie::forget('email_diingat'));
 
         return redirect()->intended(
             Auth::user()->isAdmin() ? route('admin.dashboard') : route('dashboard')
@@ -37,7 +43,7 @@ class AuthController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'nim' => ['required_if:role,mahasiswa', 'nullable', 'string', 'max:20', 'unique:users,nim'],
+            'nim' => ['required_if:role,mahasiswa', 'nullable', 'digits_between:7,15', 'unique:users,nim'],
             'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -55,7 +61,8 @@ class AuthController extends Controller
         $user->role = $data['role'];
         $user->save();
 
-        return redirect()->route('login')->with('status', 'Akun berhasil dibuat. Silakan masuk.');
+        return redirect()->route('login')->withInput(['email' => $data['email']])
+            ->with('status', 'Akun berhasil dibuat. Silakan masuk.');
     }
 
     public function logout(Request $request): RedirectResponse

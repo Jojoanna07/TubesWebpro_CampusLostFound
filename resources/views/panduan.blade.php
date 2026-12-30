@@ -3,13 +3,13 @@
 @section('content')
 @php
     $alur = [
-        ['01', 'Akses akun', ['Daftar akun (nama, NIM, email kampus, no. HP opsional)', 'Masuk', 'Dashboard mahasiswa atau dashboard admin']],
+        ['01', 'Akses akun', ['Daftar akun (nama, NIM, email, no. HP opsional)', 'Masuk', 'Dashboard mahasiswa atau dashboard admin']],
         ['02', 'Pencarian', ['Katalog publik (tanpa login)', 'Filter nama, kategori, lokasi, jenis', 'Lihat detail barang']],
         ['03', 'Pelaporan', ['Formulir laporan', 'Pilih hilang atau ditemukan', 'Admin memverifikasi', 'Tampil di katalog']],
         ['04', 'Kepemilikan', ['Buka barang ditemukan', 'Ajukan klaim + ciri khusus', 'Admin memeriksa', 'Lokasi & jadwal pengambilan dikirim']],
         ['05', 'Serah terima', ['Penemu menitipkan barang ke lokasi admin', 'Pemilik mengambil dengan KTM', 'Admin konfirmasi pengembalian', 'Status: Selesai']],
         ['06', 'Turunkan dari katalog (admin)', ['Buka detail barang atau dashboard admin', 'Turunkan + tulis alasan', 'Pelapor dapat notifikasi, klaim yang menunggu ditolak', 'Bisa ditampilkan lagi']],
-        ['07', 'Lupa password', ['Klik "Lupa password?" di halaman masuk', 'Admin membuat link reset', 'Link dikirim ke WhatsApp atau email yang terdaftar', 'Buat password baru']],
+        ['07', 'Lupa password', ['Klik "Lupa password?" di halaman masuk', 'Admin (atau admin lain, kalau yang lupa admin) membuat link', 'Link dikirim ke WhatsApp atau email yang terdaftar', 'Buat password baru']],
     ];
 @endphp
 <x-page-title eyebrow="Panduan penggunaan" title="Cara kerja Campus Lost & Found"

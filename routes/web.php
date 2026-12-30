@@ -27,9 +27,10 @@ Route::middleware('guest')->group(function () {
     // Prefix throttle sendiri: percobaan login yang gagal tidak ikut mengunci halaman ini.
     Route::view('/lupa-password', 'auth.lupa-password')->name('password.request');
     Route::post('/lupa-password', [LupaPasswordController::class, 'kirim'])->middleware('throttle:10,1,lupa')->name('password.email');
-    Route::get('/reset-password/{token}', [LupaPasswordController::class, 'form'])->name('password.reset');
-    Route::post('/reset-password', [LupaPasswordController::class, 'simpan'])->middleware('throttle:10,1,reset')->name('password.update');
 });
+// Di luar grup guest: link reset tetap bisa dibuka walau browsernya masih login.
+Route::get('/reset-password/{token}', [LupaPasswordController::class, 'form'])->name('password.reset');
+Route::post('/reset-password', [LupaPasswordController::class, 'simpan'])->middleware('throttle:10,1,reset')->name('password.update');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::view('/panduan', 'panduan')->name('panduan');
@@ -61,6 +62,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/pengguna', [Admin\PenggunaController::class, 'index'])->name('pengguna.index');
     Route::post('/pengguna/{user}/link-reset', [Admin\PenggunaController::class, 'linkReset'])->name('pengguna.link-reset');
+    Route::post('/pengguna/{user}/peran', [Admin\PenggunaController::class, 'ubahPeran'])->name('pengguna.peran');
     Route::delete('/pengguna/{user}', [Admin\PenggunaController::class, 'destroy'])->name('pengguna.hapus');
 
     Route::post('/laporan/{item}/verifikasi', [Admin\ItemVerificationController::class, 'verify'])->name('laporan.verifikasi');

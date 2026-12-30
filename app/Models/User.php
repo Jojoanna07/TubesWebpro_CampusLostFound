@@ -31,6 +31,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'reset_diminta_at' => 'datetime',
+            'terakhir_login_at' => 'datetime',
         ];
     }
 

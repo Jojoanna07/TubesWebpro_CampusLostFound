@@ -12,9 +12,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Kelola Pengguna: lihat semua akun dan perannya, buat link reset password, hapus akun. */
+/** Kelola Pengguna: lihat semua akun dan perannya, ubah peran, buat link reset password, hapus akun. */
 class PenggunaController extends Controller
 {
     /** Kerangka halaman; isi diambil dari GET /api/admin/pengguna (client-side rendering). */
@@ -33,6 +34,27 @@ class PenggunaController extends Controller
             'message' => "Link password baru untuk {$user->name} sudah dibuat. Kirim ke kontak yang terdaftar.",
             'link' => route('password.reset', ['token' => $token, 'email' => $user->email]),
         ]);
+    }
+
+    /**
+     * Jadikan admin / kembalikan jadi mahasiswa. Dengan dua admin, admin yang lupa password
+     * bisa dibantu admin lainnya. Peran sendiri tidak bisa diubah, jadi selalu ada minimal satu admin.
+     */
+    public function ubahPeran(Request $request, User $user): JsonResponse
+    {
+        $data = $request->validate(['role' => ['required', Rule::in([User::ROLE_MAHASISWA, User::ROLE_ADMIN])]]);
+
+        if ($user->is($request->user())) {
+            return $this->respond($request, 'Kamu tidak bisa mengubah peranmu sendiri.', false);
+        }
+        // Admin tidak boleh memverifikasi laporan atau klaimnya sendiri.
+        if ($data['role'] === User::ROLE_ADMIN && ($user->items()->exists() || $user->claims()->exists())) {
+            return $this->respond($request, 'Akun ini sudah punya laporan atau klaim. Pakai akun baru untuk admin.', false);
+        }
+
+        $user->forceFill(['role' => $data['role']])->save();
+
+        return $this->respond($request, $user->isAdmin() ? "{$user->name} sekarang admin." : "{$user->name} sekarang mahasiswa.");
     }
 
     /**

@@ -26,6 +26,7 @@ function message(el, form) {
     if (v === '') return '';
     if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Masukkan alamat email lengkap.';
     if (el.minLength > 0 && v.length < el.minLength) return `Gunakan minimal ${el.minLength} karakter.`;
+    if (el.pattern && !new RegExp(`^(?:${el.pattern})$`).test(v)) return el.title || 'Format belum sesuai.';
     if (el.dataset.match) {
         const other = form.querySelector(`[name="${el.dataset.match}"]`);
         if (other && other.value !== el.value) return 'Kedua password belum sama.';
