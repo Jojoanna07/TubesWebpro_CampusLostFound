@@ -8,7 +8,7 @@
 
 /*
  * Design system "Campus Lost & Found" (Figma: 02 Design System).
- * Mulish · grid 8 px · satu navbar di atas · konten di tengah, maks. 80rem.
+ * Mulish · grid 8 px · satu navbar di atas · konten di tengah, lebarnya mengikuti jendela.
  * Sudut: input 10 px, kartu 16 px, status 99 px.
  */
 @theme {
@@ -33,11 +33,12 @@
     --radius-card: 16px;
 }
 
-@layer base {
-    /* Monitor lebar: semua ukuran (rem) ikut membesar supaya proporsinya tetap sama saat di-maximize. */
-    @media (min-width: 1800px) { html { font-size: 18px; } }
-    @media (min-width: 2400px) { html { font-size: 22px; } }
+/* Jendela pendek (laptop kecil atau browser di-zoom besar): jarak atas-bawah dirapatkan. */
+@custom-variant short (@media (max-height: 800px));
+/* Sangat pendek (mis. zoom 200% ke atas): navbar tidak ikut menempel, supaya isi tidak tertutup. */
+@custom-variant tiny (@media (max-height: 480px));
 
+@layer base {
     body { @apply bg-canvas font-sans text-ink antialiased; }
     h1, h2, h3 { @apply font-extrabold tracking-tight text-ink; }
     [x-cloak], [hidden] { display: none !important; }
@@ -73,8 +74,13 @@
 
     .pill { @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-bold; }
 
-    /* Wadah konten: header, isi, dan footer memakai lebar yang sama dan selalu di tengah. */
-    .container-page { @apply mx-auto w-full max-w-[80rem] px-4 sm:px-8; }
+    /* Wadah konten: header, isi, dan footer memakai lebar yang sama dan selalu di tengah.
+       Di layar lebar wadahnya ikut melebar (74% jendela), tapi ukuran huruf tidak diubah menurut lebar
+       layar: browser yang di-zoom out juga dianggap "lebar", jadi hurufnya malah membesar lagi. */
+    .container-page { @apply mx-auto w-full px-4 sm:px-8; max-width: clamp(80rem, 74vw, 120rem); }
+
+    /* Kartu barang: jumlah kolom mengikuti ruang yang ada. */
+    .grid-barang { @apply grid gap-5; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
 
     .nav-link { @apply rounded-input px-4 py-2.5 text-sm font-semibold text-muted transition hover:bg-canvas hover:text-ink; }
     .nav-link-active { @apply bg-mint text-primary hover:bg-mint hover:text-primary; }

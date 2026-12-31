@@ -26,7 +26,7 @@
 
     <div data-katalog-list>
         <noscript>
-            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div class="grid-barang">
                 @foreach (\App\Models\Item::publik()->latest('tanggal')->limit(9)->get() as $item)
                     <x-item-card :item="$item" />
                 @endforeach

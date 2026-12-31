@@ -4,7 +4,7 @@
 <x-page-title eyebrow="Klaim barang" title="Kenali barangmu. Ajukan klaimnya."
               subtitle="Bantu admin memastikan barang kembali kepada pemilik yang tepat." />
 
-<div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start">
+<div class="mx-auto grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start">
     <x-item-card :item="$item" />
 
     <form method="POST" action="{{ route('klaim.store') }}" enctype="multipart/form-data" class="card space-y-5" data-validate novalidate>

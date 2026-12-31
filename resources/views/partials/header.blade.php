@@ -26,8 +26,8 @@
     // Titik merah di lonceng; diperbarui JS tiap 60 detik (resources/js/lib/notif.js).
     $unread = $user ? $user->unreadNotifications()->count() : 0;
 @endphp
-<header class="sticky top-0 z-30 border-b border-line/70 bg-white" data-nav>
-    <div class="container-page flex h-[4.5rem] items-center justify-between gap-4">
+<header class="sticky top-0 z-30 border-b tiny:static border-line/70 bg-white" data-nav>
+    <div class="container-page flex h-[4.5rem] short:h-16 items-center justify-between gap-4">
         <div class="lg:flex-1">@include('partials.logo')</div>
 
         <nav class="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
@@ -71,7 +71,7 @@
     </div>
 
     {{-- Menu halaman untuk HP / tablet / jendela kecil --}}
-    <nav id="menu-hp" class="border-t border-line/70 bg-white lg:hidden" aria-label="Navigasi utama" data-nav-panel hidden>
+    <nav id="menu-hp" class="border-t border-line/70 max-h-[calc(100dvh-4.5rem)] overflow-y-auto bg-white lg:hidden tiny:max-h-none" aria-label="Navigasi utama" data-nav-panel hidden>
         <div class="container-page grid gap-1 py-3">
             @foreach ($links as [$label, $route, $pola])
                 <a href="{{ route($route) }}" @class(['nav-link', 'nav-link-active' => request()->routeIs(...$pola)]) @if (request()->routeIs(...$pola)) aria-current="page" @endif>{{ $label }}</a>

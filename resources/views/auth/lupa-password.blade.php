@@ -10,7 +10,7 @@
         : 'Tulis email akunmu. Admin akan mengirim link untuk membuat password baru ke WhatsApp atau email yang terdaftar di akunmu.' }}</p>
 </div>
 
-<form method="POST" action="{{ route('password.email') }}" class="mt-6 space-y-5" data-validate novalidate>
+<form method="POST" action="{{ route('password.email') }}" class="mt-6 space-y-5 short:mt-4 short:space-y-3.5" data-validate novalidate>
     @csrf
     <x-field label="Email" name="email" type="email" placeholder="nama@email.com" autocomplete="username" />
     <button class="btn-primary w-full" data-loading-text="Mengirim…">{{ $email ? 'Kirim link ke emailku' : 'Kirim permintaan' }}</button>

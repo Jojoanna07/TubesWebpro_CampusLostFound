@@ -7,8 +7,9 @@
 <p class="mt-3 text-sm text-muted">Bersama, kita bantu barang kembali ke pemiliknya.</p>
 </div>
 
-<form method="POST" action="{{ route('register.post') }}" class="mt-6 space-y-5" data-validate novalidate>
+<form method="POST" action="{{ route('register.post') }}" class="mt-6 space-y-5 short:mt-4 short:space-y-3.5" data-validate novalidate>
     @csrf
+    <div class="grid gap-5 sm:grid-cols-2 short:gap-y-3.5">
     <x-field label="Nama lengkap" name="name" placeholder="Masukkan nama lengkap" autocomplete="name" />
 
     {{-- Akun admin dibuat lewat seeder. Pilihan "Admin" hanya muncul kalau ALLOW_ADMIN_REGISTRATION=true (demo lokal). --}}
@@ -19,11 +20,9 @@
             <label for="role_view" class="label">Peran akun</label>
             <input id="role_view" class="input bg-canvas text-muted" value="Mahasiswa" readonly>
             <input type="hidden" name="role" value="mahasiswa">
-            <p class="hint">Akun admin dibuat oleh pengelola sistem.</p>
         </div>
     @endif
 
-    <div class="grid gap-5 sm:grid-cols-2">
         <x-field label="NIM" name="nim" placeholder="Contoh: 1301220001" inputmode="numeric" pattern="[0-9]{7,15}" title="NIM hanya angka, 7 sampai 15 digit." maxlength="15" :required="! config('campus.allow_admin_registration')" />
         <x-field label="Email" name="email" type="email" placeholder="nama@email.com" autocomplete="username" />
         <x-field label="Password" name="password" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="new-password" />

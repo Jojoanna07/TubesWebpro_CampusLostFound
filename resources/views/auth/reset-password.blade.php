@@ -7,7 +7,7 @@
     <p class="mt-3 text-sm text-muted">Link ini hanya bisa dipakai sekali. Setelah disimpan, masuk dengan password barumu.</p>
 </div>
 
-<form method="POST" action="{{ route('password.update') }}" class="mt-6 space-y-5" data-validate novalidate>
+<form method="POST" action="{{ route('password.update') }}" class="mt-6 space-y-5 short:mt-4 short:space-y-3.5" data-validate novalidate>
     @csrf
     <input type="hidden" name="token" value="{{ $token }}">
     <x-field label="Email" name="email" type="email" value="{{ $email }}" readonly class="bg-canvas text-muted" autocomplete="username" />

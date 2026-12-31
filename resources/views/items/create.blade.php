@@ -10,7 +10,7 @@
     </div>
 </x-page-title>
 
-<div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+<div class="mx-auto grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
     <form method="POST" action="{{ route('laporan.store') }}" enctype="multipart/form-data" class="card space-y-5"
           data-validate novalidate>
         @csrf

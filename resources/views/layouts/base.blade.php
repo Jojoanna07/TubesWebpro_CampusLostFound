@@ -11,7 +11,7 @@
     <script>window.__ICONS = @json(\App\Support\Icon::PATHS);</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen">
+<body class="min-h-dvh">
     @yield('body')
 </body>
 </html>

@@ -52,7 +52,7 @@ Akun admin dibuat lewat seeder atau tombol "Ubah peran" di Kelola Pengguna. Form
 ## Pembaruan desain (Desember 2026)
 
 - Satu navbar di atas untuk semua halaman (logo, menu, notifikasi + akun); di layar kecil menunya pindah ke tombol ☰.
-- Konten selalu di tengah dan ikut membesar di monitor lebar; slogan dan tautan bantuan ada di footer.
+- Konten selalu di tengah dan menyesuaikan ukuran jendela maupun zoom browser; footer ringkas berisi slogan dan tautan bantuan.
 - Notifikasi per akun: mahasiswa (status laporan/klaim) dan admin (laporan/klaim baru).
 - Serah terima lewat admin: saat menyetujui klaim, admin mengisi lokasi + jadwal pengambilan (kontak opsional);
   pengklaim dan penemu mendapat notifikasi. Penjelasan alur lengkap ada di halaman `/panduan`.
