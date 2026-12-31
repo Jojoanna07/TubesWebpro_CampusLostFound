@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClaimController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DuaLangkahController;
+use App\Http\Controllers\HubungiController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LupaPasswordController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,9 @@ Route::post('/reset-password', [LupaPasswordController::class, 'simpan'])->middl
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::view('/panduan', 'panduan')->name('panduan');
+Route::view('/privasi', 'privasi')->name('privasi');
+Route::get('/hubungi', [HubungiController::class, 'form'])->name('hubungi');
+Route::post('/hubungi', [HubungiController::class, 'kirim'])->name('hubungi.kirim');
 
 Route::middleware('auth')->group(function () {
     Route::get('/akun', [AkunController::class, 'edit'])->name('akun.edit');
@@ -70,6 +74,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('akun/dua-langkah')->name('dua
 });
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+    Route::view('/barang', 'admin.barang')->name('barang.index');
+
+    Route::get('/pesan', [Admin\PesanController::class, 'index'])->name('pesan.index');
+    Route::post('/pesan/{pesan}/balas', [Admin\PesanController::class, 'balas'])->name('pesan.balas');
+    Route::post('/pesan/{pesan}/selesai', [Admin\PesanController::class, 'selesai'])->name('pesan.selesai');
+    Route::delete('/pesan/{pesan}', [Admin\PesanController::class, 'hapus'])->name('pesan.hapus');
 
     Route::get('/pengguna', [Admin\PenggunaController::class, 'index'])->name('pengguna.index');
     Route::post('/pengguna/{user}/link-reset', [Admin\PenggunaController::class, 'linkReset'])->name('pengguna.link-reset');
@@ -113,6 +124,7 @@ Route::prefix('api')->name('api.')->group(function () {
 
     Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Api\AdminDashboardController::class)->name('dashboard');
+        Route::get('/barang', Api\AdminBarangController::class)->name('barang');
         Route::get('/pengguna', Api\PenggunaController::class)->name('pengguna');
     });
 });

@@ -139,3 +139,17 @@ export function flash(message, ok = true) {
         : `<div class="mb-6 rounded-input border border-error/30 bg-error-soft px-4 py-3 text-sm font-semibold text-error" role="alert">${esc(message)}</div>`;
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+
+/** Tombol halaman sebelumnya / berikutnya (tombolnya punya data-page). */
+export function pager(meta) {
+    if (meta.last_page <= 1) return '';
+    const btn = (page, label, disabled) => disabled
+        ? `<button type="button" class="btn-secondary" disabled>${label}</button>`
+        : `<button type="button" class="btn-secondary" data-page="${page}">${label}</button>`;
+    return `
+<div class="flex items-center justify-between gap-3">
+    ${btn(meta.current_page - 1, '← Sebelumnya', meta.current_page <= 1)}
+    <span class="text-sm text-muted">Halaman ${meta.current_page} dari ${meta.last_page}</span>
+    ${btn(meta.current_page + 1, 'Berikutnya →', meta.current_page >= meta.last_page)}
+</div>`;
+}

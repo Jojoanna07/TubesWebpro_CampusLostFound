@@ -8,7 +8,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Mail;
 
-/** Email seputar akun: link password baru atau kode verifikasi. */
+/** Email dari website: link password baru, kode verifikasi, dan pesan Hubungi Admin. */
 class PesanAkun extends Mailable
 {
     public function __construct(
@@ -18,6 +18,7 @@ class PesanAkun extends Mailable
         public string $catatan,
         public ?string $kode = null,
         public ?string $link = null,
+        public string $tombol = 'Buat password baru',
     ) {}
 
     /** Layanan email sudah dipasang? Kalau belum, web memakai alur lama (link dikirim admin, tanpa kode login). */
@@ -27,9 +28,9 @@ class PesanAkun extends Mailable
     }
 
     /** Melempar exception kalau gagal terkirim. */
-    public static function kirim(User $user, self $pesan): void
+    public static function kirim(User|string $tujuan, self $pesan): void
     {
-        Mail::mailer('gmail')->to($user->email)->send($pesan);
+        Mail::mailer('gmail')->to($tujuan instanceof User ? $tujuan->email : $tujuan)->send($pesan);
     }
 
     public function envelope(): Envelope

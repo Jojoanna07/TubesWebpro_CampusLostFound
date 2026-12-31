@@ -84,6 +84,8 @@ hapus sementara kedua variabel itu.
 | Lupa password | semua | Link sekali pakai dikirim ke email akun itu sendiri (berlaku 1 jam). Tanpa layanan email, admin membuat link di Kelola Pengguna dan mengirimnya (berlaku 24 jam). Jalan terakhir dari server: `php artisan app:link-reset email@akun` |
 | Ingat saya | semua | Dicentang: tetap login walau sesi habis atau browser ditutup, dan emailnya terisi lagi setelah logout |
 | Login dua langkah | admin | Setelah password benar, admin memasukkan kode 6 angka dari email (berlaku 10 menit). Diaktifkan sendiri di Akun Saya |
+| Kelola barang | admin | `/admin/barang`: barang dipisah per status (menunggu, di katalog, selesai, ditolak, diturunkan) dengan jumlah, pencarian, dan halaman. Barang yang ditolak atau diturunkan bisa dinaikkan ke katalog |
+| Hubungi admin | semua | Form di `/hubungi`; email admin tidak ditampilkan. Semua admin saat itu mendapat notifikasi + email, lalu membalas di `/admin/pesan` (mahasiswa lewat notifikasi, tamu lewat email). Dibatasi per akun/IP dan ada kolom jebakan bot |
 | Kelola pengguna | admin | `/admin/pengguna`: lihat semua akun, peran, waktu daftar, dan login terakhir; cari/filter, ubah peran, buat link reset password, hapus akun (beserta laporan dan klaimnya). Akun sendiri dan akun dengan serah terima yang belum selesai tidak bisa dihapus |
 | Dashboard admin | admin | Statistik, verifikasi/tolak laporan, setujui/tolak klaim, konfirmasi pengembalian, lihat foto bukti (privat), turunkan/tampilkan lagi barang di katalog |
 
@@ -101,6 +103,7 @@ Alur status:
 | `users` | name, nim (unik), email (unik), password (hash), role (`mahasiswa`/`admin`), reset_diminta_at (penanda minta reset password), terakhir_login_at |
 | `items` | user_id → users, jenis, nama, kategori, tanggal, lokasi, deskripsi, foto, ciri_rahasia, status, alasan_penolakan |
 | `claims` | item_id → items, user_id → users, bukti_teks, bukti_foto, status, alasan_penolakan, dikembalikan_at |
+| `pesan_kontak` | user_id → users (kosong = tamu), nama, email, topik, isi, balasan, selesai_at |
 | `sessions` | session login (driver `database`) |
 
 ## Client-side rendering
@@ -114,6 +117,7 @@ JSON lalu dirender oleh JavaScript di browser:
 | `/status-laporan` | `GET /api/laporan-saya` | `resources/js/pages/status.js` |
 | `/klaim` | `GET /api/klaim-saya` | `resources/js/pages/klaim.js` |
 | `/admin` | `GET /api/admin/dashboard` + `POST` aksi admin | `resources/js/pages/admin.js` |
+| `/admin/barang` | `GET /api/admin/barang?status=&cari=&page=` + `POST` aksi admin | `resources/js/pages/barang.js` |
 | `/admin/pengguna` | `GET /api/admin/pengguna` + `POST`/`DELETE` aksi admin | `resources/js/pages/pengguna.js` |
 
 - Endpoint `/api/*` memakai middleware `web`, jadi tetap memakai **session login** yang sama (cookie), plus `auth` dan `role`.

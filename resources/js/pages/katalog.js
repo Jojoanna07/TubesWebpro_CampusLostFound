@@ -1,4 +1,4 @@
-import { api, emptyState, errorBox, itemCard, loading } from '../lib/ui';
+import { api, emptyState, errorBox, itemCard, loading, pager } from '../lib/ui';
 
 /*
  * Katalog (client-side rendering):
@@ -6,19 +6,6 @@ import { api, emptyState, errorBox, itemCard, loading } from '../lib/ui';
  * - filter langsung jalan saat mengetik / memilih, tanpa reload halaman
  * - URL ikut diperbarui, jadi hasil pencarian tetap bisa dibagikan / di-refresh
  */
-
-function pager(meta) {
-    if (meta.last_page <= 1) return '';
-    const btn = (page, label, disabled) => disabled
-        ? `<button type="button" class="btn-secondary" disabled>${label}</button>`
-        : `<button type="button" class="btn-secondary" data-page="${page}">${label}</button>`;
-    return `
-<div class="flex items-center justify-between gap-3">
-    ${btn(meta.current_page - 1, '← Sebelumnya', meta.current_page <= 1)}
-    <span class="text-sm text-muted">Halaman ${meta.current_page} dari ${meta.last_page}</span>
-    ${btn(meta.current_page + 1, 'Berikutnya →', meta.current_page >= meta.last_page)}
-</div>`;
-}
 
 export function initKatalog(root) {
     const form = root.querySelector('[data-katalog-form]');

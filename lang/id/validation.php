@@ -43,7 +43,7 @@ return [
         'lokasi' => 'lokasi kejadian', 'posisi_barang' => 'posisi barang', 'deskripsi' => 'deskripsi',
         'foto' => 'foto barang', 'ciri_rahasia' => 'ciri rahasia',
         'nama_pemilik' => 'nama pemilik', 'bukti_teks' => 'ciri khusus', 'kontak' => 'kontak', 'bukti_foto' => 'foto bukti',
-        'alasan' => 'alasan', 'lokasi_pengambilan' => 'lokasi pengambilan', 'jadwal_pengambilan' => 'jadwal pengambilan',
+        'alasan' => 'alasan', 'topik' => 'topik', 'isi' => 'pesan', 'balasan' => 'balasan', 'lokasi_pengambilan' => 'lokasi pengambilan', 'jadwal_pengambilan' => 'jadwal pengambilan',
         'kontak_pengambilan' => 'kontak pengambilan', 'catatan_pengambilan' => 'catatan',
     ],
 ];

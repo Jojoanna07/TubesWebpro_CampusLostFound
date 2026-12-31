@@ -14,8 +14,10 @@
         ],
         'admin' => [
             ['Dashboard', 'admin.dashboard', ['admin.dashboard']],
+            ['Barang', 'admin.barang.index', ['admin.barang.*']],
+            ['Pengguna', 'admin.pengguna.index', ['admin.pengguna.*']],
+            ['Pesan', 'admin.pesan.index', ['admin.pesan.*']],
             ['Katalog', 'katalog', ['katalog', 'katalog.*']],
-            ['Kelola Pengguna', 'admin.pengguna.index', ['admin.pengguna.*']],
         ],
         default => [
             ['Katalog', 'katalog', ['katalog', 'katalog.*']],

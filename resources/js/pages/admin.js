@@ -7,8 +7,6 @@ import { api, badge, emptyState, errorBox, esc, flash, icon, itemVisual, loading
  *   lalu dashboard dirender ulang tanpa reload halaman.
  */
 
-// Bagian dashboard yang dibuka saat kartu statistik diklik.
-const STAT_LINKS = ['#laporan', '#klaim', '#katalog', '#katalog'];
 const STAT_ICONS = ['file', 'bag', 'check', 'shield'];
 
 function rejectForm(url, label) {
@@ -43,13 +41,13 @@ function thumb(r) {
 
 function renderStats(stats) {
     return stats.map((s, i) => `
-<a href="${STAT_LINKS[i] ?? '#laporan'}" class="card block text-center transition hover:border-primary">
+<a href="${esc(s.url)}" class="card block text-center transition hover:border-primary">
     <div class="flex items-center justify-center gap-3">${icon(STAT_ICONS[i] ?? 'grid', 'h-6 w-6 text-primary')}<p class="text-3xl font-extrabold">${esc(String(s.value).padStart(2, '0'))}</p></div>
     <p class="mt-3 text-sm text-muted">${esc(s.label)}</p>
 </a>`).join('');
 }
 
-function renderPending(rows) {
+export function renderPending(rows) {
     if (!rows.length) return `<div class="lg:col-span-2">${emptyState('Semua laporan sudah diperiksa', 'Laporan baru akan muncul di sini dan kamu akan mendapat notifikasi.')}</div>`;
     return rows.map((p) => `
 <article class="card space-y-4">
@@ -74,17 +72,18 @@ function renderPending(rows) {
 </article>`).join('');
 }
 
-/** Barang yang tampil di katalog: admin bisa menurunkannya (wajib alasan) atau menampilkannya lagi. */
-function renderKatalog(rows) {
-    if (!rows.length) return emptyState('Belum ada barang di katalog', 'Barang yang sudah diverifikasi akan muncul di sini.');
+/** Barang yang sudah diproses: bisa diturunkan (wajib alasan), atau dinaikkan kalau sedang ditolak/diturunkan. */
+export function renderKatalog(rows) {
+    if (!rows.length) return emptyState('Tidak ada barang di sini', 'Coba tab atau kata kunci lain.');
     return rows.map((r) => {
-        const turun = r.status === 'diturunkan';
+        const ditolak = r.status === 'ditolak';
+        const turun = ditolak || r.status === 'diturunkan';
         let aksi;
         if (turun) {
-            aksi = `<p class="text-xs text-muted"><span class="font-bold text-ink">Alasan diturunkan:</span> ${esc(r.alasan || '-')}</p>
-                ${actionButton(r.tampilkan_url, 'btn-secondary btn-sm', `${icon('eye', 'h-4 w-4')} Tampilkan lagi di katalog`)}`;
+            aksi = `<p class="text-xs text-muted"><span class="font-bold text-ink">${ditolak ? 'Alasan ditolak' : 'Alasan diturunkan'}:</span> ${esc(r.alasan || '-')}</p>
+                ${actionButton(r.tampilkan_url, 'btn-secondary btn-sm', `${icon('eye', 'h-4 w-4')} ${ditolak ? 'Naikkan ke katalog' : 'Tampilkan lagi di katalog'}`)}`;
         } else if (r.klaim_siap_diambil > 0) {
-            aksi = '<p class="rounded-input bg-warning-soft px-3 py-2 text-xs text-warning">Sedang menunggu diambil pemiliknya. Untuk menurunkannya, tolak dulu klaim yang disetujui di bagian Klaim &amp; serah terima.</p>';
+            aksi = '<p class="rounded-input bg-warning-soft px-3 py-2 text-xs text-warning">Sedang menunggu diambil pemiliknya. Untuk menurunkannya, tolak dulu klaim yang disetujui di <a href="/admin#klaim" class="font-bold underline">dashboard</a>.</p>';
         } else {
             aksi = `<details>
                 <summary class="cursor-pointer text-xs font-bold text-error">Turunkan dari katalog</summary>
@@ -96,7 +95,7 @@ function renderKatalog(rows) {
             </details>`;
         }
         return `
-<article class="card space-y-3 ${turun ? 'opacity-80' : ''}">
+<article class="card space-y-3">
     <div class="flex gap-4">
         ${thumb(r)}
         <div class="min-w-0 flex-1">
@@ -150,35 +149,8 @@ function renderClaims(rows) {
     }).join('');
 }
 
-export function initAdmin(root) {
-    const stats = root.querySelector('[data-admin-stats]');
-    const pending = root.querySelector('[data-admin-pending]');
-    const claims = root.querySelector('[data-admin-claims]');
-    const katalog = root.querySelector('[data-admin-katalog]');
-    const cari = root.querySelector('[data-admin-katalog-cari]');
-    let katalogRows = [];
-
-    function drawKatalog() {
-        const q = (cari?.value ?? '').trim().toLowerCase();
-        const rows = q ? katalogRows.filter((r) => `${r.nama} ${r.lokasi} ${r.kategori}`.toLowerCase().includes(q)) : katalogRows;
-        katalog.innerHTML = `<div class="grid gap-4 lg:grid-cols-2">${renderKatalog(rows)}</div>`;
-    }
-    cari?.addEventListener('input', drawKatalog);
-
-    async function load() {
-        try {
-            const data = await api(root.dataset.endpoint);
-            stats.innerHTML = renderStats(data.stats);
-            pending.innerHTML = renderPending(data.pending);
-            claims.innerHTML = renderClaims(data.claims);
-            katalogRows = data.katalog ?? [];
-            drawKatalog();
-            root.removeAttribute('aria-busy');
-        } catch (e) {
-            errorBox(stats, e.message, load);
-        }
-    }
-
+/** Kirim form [data-action] lewat fetch lalu muat ulang datanya (dipakai dashboard dan Kelola Barang). */
+export function pasangAksi(root, load) {
     // Satu listener untuk semua tombol aksi (event delegation).
     root.addEventListener('submit', async (e) => {
         const form = e.target.closest('form[data-action]');
@@ -199,11 +171,47 @@ export function initAdmin(root) {
         }
         await load();
     });
+}
+
+export function initAdmin(root) {
+    const stats = root.querySelector('[data-admin-stats]');
+    const pending = root.querySelector('[data-admin-pending]');
+    const claims = root.querySelector('[data-admin-claims]');
+    // Antrean panjang tidak ditampilkan sekaligus; sisanya lewat tombol / halaman Kelola Barang.
+    const LAPORAN_DI_DASHBOARD = 4;
+    let batasKlaim = 6;
+    let data = null;
+
+    function draw() {
+        stats.innerHTML = renderStats(data.stats);
+        const sisa = data.pending.length - LAPORAN_DI_DASHBOARD;
+        pending.innerHTML = renderPending(data.pending.slice(0, LAPORAN_DI_DASHBOARD))
+            + (sisa > 0 ? `<a href="/admin/barang?status=menunggu" class="btn-secondary lg:col-span-2">Lihat ${sisa} laporan lainnya</a>` : '');
+        const sisaKlaim = data.claims.length - batasKlaim;
+        claims.innerHTML = renderClaims(data.claims.slice(0, batasKlaim))
+            + (sisaKlaim > 0 ? `<button type="button" class="btn-secondary lg:col-span-2" data-klaim-lagi>Tampilkan ${Math.min(6, sisaKlaim)} klaim berikutnya</button>` : '');
+    }
+    claims.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-klaim-lagi]')) return;
+        batasKlaim += 6;
+        draw();
+    });
+
+    async function load() {
+        try {
+            data = await api(root.dataset.endpoint);
+            draw();
+            root.removeAttribute('aria-busy');
+        } catch (e) {
+            errorBox(stats, e.message, load);
+        }
+    }
+
+    pasangAksi(root, load);
 
     root.setAttribute('aria-busy', 'true');
     loading(pending);
     loading(claims);
-    loading(katalog);
     loading(stats);
     load();
 }

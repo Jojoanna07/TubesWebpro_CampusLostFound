@@ -99,12 +99,13 @@ class ItemVerificationController extends Controller
         return $this->respond($request, $pesan);
     }
 
-    /** Tampilkan lagi laporan yang sebelumnya diturunkan. */
+    /** Naikkan ke katalog: laporan yang sebelumnya diturunkan, atau yang terlanjur ditolak. */
     public function republish(Request $request, Item $item): JsonResponse|RedirectResponse
     {
-        if ($item->status !== Item::STATUS_DITURUNKAN) {
-            return $this->respond($request, 'Barang ini tidak sedang diturunkan.', false);
+        if (! $item->bisaDinaikkan()) {
+            return $this->respond($request, 'Barang ini tidak sedang diturunkan atau ditolak.', false);
         }
+        $ditolak = $item->status === Item::STATUS_DITOLAK;
 
         // Kalau barangnya sudah pernah diserahkan ke pemilik, kembali ke status "Selesai".
         $sudahKembali = $item->claims()->whereNotNull('dikembalikan_at')->exists();
@@ -113,9 +114,9 @@ class ItemVerificationController extends Controller
             'alasan_penolakan' => null,
         ]);
 
-        $item->pelapor->notify(StatusUpdated::laporanDitampilkanLagi($item));
+        $item->pelapor->notify($ditolak ? StatusUpdated::laporanDiverifikasi($item) : StatusUpdated::laporanDitampilkanLagi($item));
 
-        return $this->respond($request, "\"{$item->nama}\" tampil lagi di katalog.");
+        return $this->respond($request, "\"{$item->nama}\" sekarang tampil di katalog.");
     }
 
     private static function alasanKlaim(string $alasan): string

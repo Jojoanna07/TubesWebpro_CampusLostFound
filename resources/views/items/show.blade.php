@@ -28,6 +28,9 @@
         @if ($item->status === 'diturunkan')
             <p class="mt-5 rounded-input bg-canvas px-4 py-3 text-sm text-muted"><span class="font-bold text-ink">Diturunkan dari katalog oleh admin.</span> Alasan: {{ $item->alasan_penolakan }}</p>
         @endif
+        @if ($item->status === 'ditolak' && auth()->user()?->isAdmin())
+            <p class="mt-5 rounded-input bg-canvas px-4 py-3 text-sm text-muted"><span class="font-bold text-ink">Ditolak admin.</span> Alasan: {{ $item->alasan_penolakan }}</p>
+        @endif
         @if ($item->status === 'dikembalikan')
             <p class="mt-5 rounded-input bg-mint px-4 py-3 text-sm font-semibold text-primary">Barang ini sudah kembali ke pemiliknya.</p>
         @elseif ($item->jenis === 'hilang' && $item->isPublik())
@@ -49,15 +52,15 @@
             <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('katalog') }}" class="btn-secondary min-w-40"><x-icon name="arrow-left" class="h-4 w-4" /> Kembali</a>
         </div>
 
-        @if (auth()->user()?->isAdmin() && ($item->bisaDiturunkan() || $item->status === 'diturunkan'))
+        @if (auth()->user()?->isAdmin() && ($item->bisaDiturunkan() || $item->bisaDinaikkan()))
             {{-- Panel admin: turunkan dari katalog / tampilkan lagi --}}
             <section class="mt-8 rounded-card border border-line p-5" aria-labelledby="kelola-judul">
                 <h3 id="kelola-judul" class="flex items-center gap-2 text-base"><x-icon name="shield" class="h-5 w-5 text-primary" /> Kelola sebagai admin</h3>
-                @if ($item->status === 'diturunkan')
-                    <p class="mt-2 text-sm text-muted">Barang ini tidak tampil di katalog. Tampilkan lagi kalau alasannya sudah tidak berlaku.</p>
+                @if ($item->bisaDinaikkan())
+                    <p class="mt-2 text-sm text-muted">Barang ini tidak tampil di katalog. Naikkan kalau alasannya sudah tidak berlaku. Pelapor mendapat notifikasi.</p>
                     <form method="POST" action="{{ route('admin.laporan.tampilkan', $item) }}" class="mt-4">
                         @csrf
-                        <button class="btn-primary"><x-icon name="eye" class="h-4 w-4" /> Tampilkan lagi di katalog</button>
+                        <button class="btn-primary"><x-icon name="eye" class="h-4 w-4" /> {{ $item->status === 'ditolak' ? 'Naikkan ke katalog' : 'Tampilkan lagi di katalog' }}</button>
                     </form>
                 @elseif ($menungguDiambil)
                     <p class="mt-2 rounded-input bg-warning-soft px-4 py-3 text-sm text-warning">Barang ini sedang menunggu diambil pemiliknya, jadi belum bisa diturunkan. Tolak dulu klaim yang disetujui di <a href="{{ route('admin.dashboard') }}#klaim" class="font-bold underline">dashboard</a>.</p>

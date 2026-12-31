@@ -126,6 +126,12 @@ class Item extends Model
         return $this->isPublik();
     }
 
+    /** Barang yang diturunkan atau ditolak, dan boleh dinaikkan (lagi) ke katalog oleh admin. */
+    public function bisaDinaikkan(): bool
+    {
+        return in_array($this->status, [self::STATUS_DITURUNKAN, self::STATUS_DITOLAK], true);
+    }
+
     public function isPublik(): bool
     {
         return in_array($this->status, [self::STATUS_TERVERIFIKASI, self::STATUS_DIKEMBALIKAN], true);

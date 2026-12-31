@@ -63,6 +63,11 @@ class User extends Authenticatable
         return $this->hasMany(Item::class);
     }
 
+    public function pesan(): HasMany
+    {
+        return $this->hasMany(PesanKontak::class);
+    }
+
     public function claims(): HasMany
     {
         return $this->hasMany(Claim::class);

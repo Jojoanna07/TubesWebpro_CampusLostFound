@@ -5,10 +5,12 @@
             <p class="mt-0.5 text-xs text-white/70">© {{ now()->year }} Campus Lost &amp; Found</p>
         </div>
         <nav class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold" aria-label="Tautan footer">
-            <a href="{{ route('katalog') }}" class="text-white/85 hover:text-white hover:underline">Katalog</a>
-            <a href="{{ route('panduan') }}" class="text-white/85 hover:text-white hover:underline">Panduan</a>
-            <a href="{{ route('panduan') }}#privasi" class="text-white/85 hover:text-white hover:underline">Privasi</a>
-            <a href="{{ route('panduan') }}#kontak" class="text-white/85 hover:text-white hover:underline">Hubungi Admin</a>
+            <a href="{{ route('privasi') }}" class="text-white/85 hover:text-white hover:underline">Privasi</a>
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.pesan.index') }}" class="text-white/85 hover:text-white hover:underline">Pesan Masuk</a>
+            @else
+                <a href="{{ route('hubungi') }}" class="text-white/85 hover:text-white hover:underline">Hubungi Admin</a>
+            @endif
         </nav>
     </div>
 </footer>

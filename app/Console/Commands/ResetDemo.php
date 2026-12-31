@@ -19,7 +19,7 @@ class ResetDemo extends Command
     protected $description = 'Hapus semua data lalu isi ulang dengan data demo awal';
 
     /** Urutan aman: anak dulu, baru induk. */
-    private const TABEL = ['notifications', 'claims', 'items', 'sessions', 'password_reset_tokens', 'users'];
+    private const TABEL = ['notifications', 'pesan_kontak', 'claims', 'items', 'sessions', 'password_reset_tokens', 'users'];
 
     public function handle(): int
     {

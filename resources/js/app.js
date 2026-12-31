@@ -1,5 +1,6 @@
 import './bootstrap';
 import { initAdmin } from './pages/admin';
+import { initBarang } from './pages/barang';
 import { initKatalog } from './pages/katalog';
 import { initKlaim } from './pages/klaim';
 import { initNotifikasi } from './pages/notifikasi';
@@ -19,6 +20,7 @@ const pages = {
     admin: initAdmin,
     notifikasi: initNotifikasi,
     pengguna: initPengguna,
+    barang: initBarang,
 };
 
 document.querySelectorAll('[data-csr]').forEach((root) => {

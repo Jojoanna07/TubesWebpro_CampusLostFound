@@ -25,7 +25,7 @@ class KatalogController extends Controller
         $items = Item::publik()
             ->filter($filters)
             ->latest('tanggal')->latest('id')
-            ->paginate(9)
+            ->paginate(12)
             ->withQueryString();
 
         // Jumlah per jenis (untuk chip "Semua / Ditemukan / Hilang"), memakai filter lain kecuali jenis.

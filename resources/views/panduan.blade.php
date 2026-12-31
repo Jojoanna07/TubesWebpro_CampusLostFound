@@ -42,24 +42,13 @@
             <li>Setiap akun hanya melihat notifikasinya sendiri.</li>
         </ul>
     </section>
-    <section class="card" id="privasi">
-        <h2 class="text-lg">Privasi</h2>
-        <ul class="mt-4 space-y-2 text-sm text-muted">
-            <li>Ciri rahasia barang dan bukti klaim hanya dilihat admin.</li>
-            <li>Nama dan kontak pelapor tidak tampil di katalog.</li>
-            <li>Barang tanpa foto memakai foto ilustrasi (diberi label "Foto ilustrasi"), jadi bukan foto barang aslinya.</li>
-            <li>Serah terima lewat admin, jadi penemu dan pemilik tidak perlu bertukar nomor.</li>
-        </ul>
-    </section>
-    <section class="card text-center md:col-span-2" id="kontak">
-        <h2 class="text-lg">Hubungi admin</h2>
-        <p class="mt-3 text-sm text-muted">
-            @if (config('campus.kontak_admin'))
-                {{ config('campus.kontak_admin') }}
-            @else
-                Lokasi dan kontak pengambilan barang dikirim admin lewat notifikasi setelah klaimmu disetujui.
-            @endif
-        </p>
+    <section class="card flex flex-col items-center justify-center text-center" id="kontak">
+        <h2 class="text-lg">Masih bingung?</h2>
+        <p class="mt-3 text-sm text-muted">Kirim pertanyaan, kendala, atau saran ke admin langsung dari website ini.</p>
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+            <a href="{{ route('hubungi') }}" class="btn-primary">Hubungi admin</a>
+            <a href="{{ route('privasi') }}" class="btn-secondary">Baca soal privasi</a>
+        </div>
     </section>
 </div>
 @endsection

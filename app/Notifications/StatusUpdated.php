@@ -4,8 +4,10 @@ namespace App\Notifications;
 
 use App\Models\Claim;
 use App\Models\Item;
+use App\Models\PesanKontak;
 use App\Models\User;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Notifikasi di dalam aplikasi (disimpan di tabel "notifications") saat status
@@ -192,6 +194,28 @@ class StatusUpdated extends Notification
             "{$user->name} ({$user->email}) lupa password. Buat link reset di halaman Kelola Pengguna.",
             route('admin.pengguna.index', [], false),
             self::TONE_INFO,
+        );
+    }
+
+    public static function pesanBaru(PesanKontak $pesan): self
+    {
+        return new self(
+            'Pesan baru dari '.$pesan->nama,
+            "{$pesan->topik}: ".Str::limit($pesan->isi, 120),
+            route('admin.pesan.index', [], false),
+            self::TONE_INFO,
+        );
+    }
+
+    /* ---------- Untuk pengirim pesan ---------- */
+
+    public static function pesanDibalas(PesanKontak $pesan): self
+    {
+        return new self(
+            'Admin membalas pesanmu',
+            Str::limit((string) $pesan->balasan, 160),
+            route('hubungi', [], false).'#pesanmu',
+            self::TONE_SUKSES,
         );
     }
 
